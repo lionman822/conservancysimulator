@@ -1,0 +1,1035 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>非洲草原生态模拟器：栖息地与种间关系</title>
+<meta name="description" content="基于野保探险家星巴16年来在肯尼亚马赛马拉对狮子、花豹和猎豹的研究和保护工作，实景模拟马赛马拉典型植被带的物种关系。">
+</head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one square survey sheet (the 3 km window) on the left, a field-notebook column on the right; stacks on phones. */
+:root{
+  --paper:#e6dcc0; --sheet:#efe7cf; --ink:#2b2416; --ink-2:#6a5b40; --rule:#b3a27a;
+  --accent:#a3271c; --amber:#a8660f;
+  --grass:#dccb90; --bush:#bdb174; --wood:#8a9a62; --tree:#6f8250; --shrub:#8c8749;
+  --water:#84a9b3; --bank:#56757e; --glyph:#4a4a2c;
+  --night:#141a36; --night-max:.44; --halo:#f3ecd6; --soft:#3a3120;
+  --c-conflict:#c22a1e; --c-drive:#d0650f; --c-wait:#8f6b00; --c-call:#0b7f86; --scope:#5a4a2c; --sweep:#a3271c;
+  --f-display:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --f-body:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --f-data:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#11120d; --sheet:#1a1b14; --ink:#e9dfc2; --ink-2:#a39a7c; --rule:#4a4734;
+    --accent:#e8563f; --amber:#e7a93c;
+    --grass:#2d2b1a; --bush:#2b311c; --wood:#1c3323; --tree:#2a4c31; --shrub:#474c2b;
+    --water:#1c4753; --bank:#3f8798; --glyph:#8a8c5c;
+    --night:#000008; --night-max:.36; --halo:#11120d; --soft:#e9dfc2;
+    --c-conflict:#ff5a47; --c-drive:#ff9a3c; --c-wait:#f2cf4a; --c-call:#45d6dc; --scope:#e7a93c; --sweep:#e7a93c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#11120d; --sheet:#1a1b14; --ink:#e9dfc2; --ink-2:#a39a7c; --rule:#4a4734;
+  --accent:#e8563f; --amber:#e7a93c;
+  --grass:#2d2b1a; --bush:#2b311c; --wood:#1c3323; --tree:#2a4c31; --shrub:#474c2b;
+  --water:#1c4753; --bank:#3f8798; --glyph:#8a8c5c;
+  --night:#000008; --night-max:.36; --halo:#11120d; --soft:#e9dfc2;
+  --c-conflict:#ff5a47; --c-drive:#ff9a3c; --c-wait:#f2cf4a; --c-call:#45d6dc; --scope:#e7a93c; --sweep:#e7a93c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:24px;padding-block:18px;padding-inline:20px;max-width:1480px;margin-inline:auto}
+.stage{min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+.map{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);border:1px solid var(--ink);box-shadow:0 0 0 4px var(--paper),0 0 0 5px var(--rule);background:var(--grass);overflow:hidden}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:manipulation}
+.hud{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;max-width:calc(100% - 20px);padding:3px 10px;background:color-mix(in srgb,var(--sheet) 88%,transparent);border:1px solid var(--rule);font-size:12px;pointer-events:none}
+.hud b{font-family:var(--f-data);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+/* Notes column: a field-journal sheet framed like the map, masthead with a horizon sketch, then controls and logs. */
+.notes{min-width:0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:24px;padding:22px 20px 18px;background:var(--sheet);border:1px solid var(--rule);box-shadow:inset 0 0 0 4px var(--sheet),inset 0 0 0 5px color-mix(in srgb,var(--rule) 50%,transparent);scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.notes > *{flex:none}
+.mast{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.eyebrow{display:flex;align-items:center;gap:9px;font-family:var(--f-data);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2);margin:0;white-space:nowrap;min-width:0}
+.eyebrow::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+h1{font-family:var(--f-display);font-weight:900;font-size:30px;line-height:1.16;margin:0;letter-spacing:.05em;text-wrap:balance}
+html[lang="en"] h1{font-size:25px;letter-spacing:0;line-height:1.2}
+.kicker{display:flex;align-items:center;gap:12px;margin:9px 0 0;font-size:14px;font-weight:600;letter-spacing:.34em;color:var(--accent)}
+html[lang="en"] .kicker{letter-spacing:.04em;font-style:italic;font-weight:400;font-size:15px}
+.kicker::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent),transparent)}
+.horizon{position:relative;height:40px;margin:8px 0 14px;border-bottom:1px solid color-mix(in srgb,var(--ink-2) 70%,transparent)}
+.horizon svg{position:absolute;right:2px;bottom:-1px;height:40px;width:auto;color:var(--ink-2)}
+.sub{margin:0;color:var(--ink);font-size:13px;line-height:1.75}
+.about{margin:14px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:12.5px;line-height:1.7}
+.about dt{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--accent);padding-top:1px;white-space:nowrap}
+.about dd{margin:0;color:var(--ink-2)}
+html[lang="en"] .about dt,html[lang="en"] .lab,html[lang="en"] .credits dt{font-family:var(--f-data);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;padding-top:3px}
+h2,summary{display:flex;align-items:center;font-size:12px;font-weight:600;letter-spacing:.22em;color:var(--ink);margin:0 0 12px}
+h2::after,summary::after{content:"";flex:1;height:1px;margin-left:12px;background:var(--rule)}
+html[lang="en"] h2,html[lang="en"] summary{font-family:var(--f-data);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.12em}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";flex:none;width:0;height:0;border-left:6px solid var(--accent);border-block:4px solid transparent;margin-right:9px;transition:transform .2s}
+details[open] > summary::before{transform:rotate(90deg)}
+summary .cnt{color:var(--ink-2);font-weight:400;letter-spacing:.04em}
+summary:focus-visible,.btn:focus-visible,select:focus-visible,.sp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,select{font:inherit;color:inherit}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid color-mix(in srgb,var(--ink) 50%,transparent);background:color-mix(in srgb,var(--paper) 55%,transparent);padding:6px 12px;border-radius:3px;cursor:pointer;line-height:1.4;font-size:13px;transition:background-color .15s,border-color .15s,color .15s}
+.btn:hover{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--sheet);border-color:var(--ink);font-weight:600;letter-spacing:.12em}
+.btn.primary:hover{background:color-mix(in srgb,var(--ink) 82%,var(--accent))}
+.lang{flex:none;font-family:var(--f-data);font-size:11.5px;letter-spacing:.08em;padding:2px 12px;border-radius:999px}
+.grow{flex:1 1 auto}
+.speed{display:flex;align-items:center;gap:12px}
+.lab{flex:none;min-width:2.6em;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--ink-2)}
+.seg{flex:1;display:flex;border:1px solid color-mix(in srgb,var(--ink) 50%,transparent);border-radius:3px;overflow:hidden}
+.seg .btn{flex:1;border:0;border-radius:0;background:transparent;font-family:var(--f-data);font-size:12.5px;padding:5px 0}
+.seg .btn + .btn{border-left:1px solid color-mix(in srgb,var(--ink) 28%,transparent)}
+.seg .btn[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.btn.tg{display:flex;align-items:center;gap:9px;text-align:left;padding:6px 10px;min-width:0}
+.btn.tg::before{content:"";flex:none;width:10px;height:10px;border:1px solid currentColor;border-radius:2px;opacity:.55;transition:background-color .15s}
+.btn.tg[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 11%,var(--sheet));border-color:color-mix(in srgb,var(--accent) 70%,transparent);color:var(--ink)}
+.btn.tg[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent);opacity:1;box-shadow:inset 0 0 0 2px var(--sheet)}
+.selwrap{position:relative}
+.selwrap::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select{appearance:none;-webkit-appearance:none;width:100%;padding:8px 36px 8px 12px;border:1px solid color-mix(in srgb,var(--ink) 50%,transparent);border-radius:3px;background:color-mix(in srgb,var(--paper) 55%,transparent);font-size:13.5px;cursor:pointer}
+select:hover{border-color:var(--ink)}
+select option{background:var(--sheet);color:var(--ink)}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:13px}
+dt{color:var(--ink-2)}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.rhythm{gap:0}
+.rhythm dd{padding-left:14px !important}
+.rhythm dt,.rhythm dd{padding:7px 0;border-bottom:1px dashed color-mix(in srgb,var(--rule) 75%,transparent)}
+.rhythm dt:last-of-type,.rhythm dd:last-of-type{border-bottom:0}
+.rhythm dt{font-weight:600;color:var(--ink)}
+.rhythm dd{color:var(--ink-2);line-height:1.5}
+.rhythm dd::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;vertical-align:1px;border-radius:50%;border:1px solid var(--ink-2)}
+.rhythm dd[data-s="on"]{color:var(--ink)}
+.rhythm dd[data-s="on"]::before{background:var(--amber);border-color:var(--amber)}
+@media (prefers-reduced-motion:no-preference){.rhythm dd[data-s="on"]::before{animation:pulse 2.4s ease-out infinite}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--amber) 55%,transparent)}70%,100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--amber) 0%,transparent)}}
+#events{list-style:none;margin:0 0 0 4px;padding:0 0 0 14px;border-left:1px solid var(--rule);display:flex;flex-direction:column;gap:9px;min-height:3.4em}
+#events li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font-size:13px;line-height:1.55}
+#events li::before{content:"";position:absolute;left:-18.5px;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--sheet)}
+#events li.old::before{left:-18px;width:7px;height:7px;background:var(--sheet);border:1px solid var(--rule);box-shadow:none}
+#events time{font-family:var(--f-data);font-size:11.5px;color:var(--accent);padding-top:2px;font-variant-numeric:tabular-nums}
+#events li.old{color:var(--ink-2)}
+#events li.old time{color:var(--ink-2)}
+.empty{margin:0;padding:10px 12px;border:1px dashed var(--rule);border-radius:3px;color:var(--ink-2);font-size:12.5px}
+#spList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}
+.sp{display:flex;align-items:center;gap:7px;width:100%;border:1px solid transparent;background:transparent;padding:3px 6px;border-radius:3px;cursor:pointer;text-align:left;font-size:13px;transition:background-color .15s}
+.sp:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.sp[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.sp i{flex:none;width:9px;height:9px;border-radius:50%;border:1px solid var(--ink)}
+.sp i.p{border-radius:1px;transform:rotate(45deg)}
+.sp span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp em{font-style:normal;font-family:var(--f-data);font-size:11.5px;opacity:.7;font-variant-numeric:tabular-nums}
+.legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:12.5px;line-height:1.4}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend svg{flex:none}
+.sw{flex:none;width:16px;height:10px;border:1px solid var(--ink-2);border-radius:1px}
+.foot{font-size:11.5px;line-height:1.6;color:var(--ink-2);margin:0}
+.credits{position:relative;margin-top:6px;border:1px solid var(--rule);border-radius:3px;padding:18px 14px 14px;background:color-mix(in srgb,var(--paper) 45%,transparent)}
+.credits .tab{position:absolute;top:-.8em;left:12px;margin:0;padding:0 8px;background:var(--sheet);font-size:11px;font-weight:600;letter-spacing:.22em;color:var(--accent)}
+html[lang="en"] .credits .tab{font-family:var(--f-data);font-weight:500;letter-spacing:.12em;text-transform:uppercase;font-size:10px}
+.credits dl{gap:8px 14px}
+.credits dt{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--ink-2);padding-top:2px;white-space:nowrap}
+.credits dd{font-weight:600;color:var(--ink);font-variant-numeric:normal}
+.plat{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+.plat li{font-size:11.5px;font-weight:400;padding:1px 9px;border:1px solid var(--rule);border-radius:999px;color:var(--ink-2);background:var(--sheet)}
+@media (max-width:900px){
+  html,body{height:auto}
+  .app{display:flex;flex-direction:column;height:auto;gap:18px;padding-inline:16px}
+  .stage{container-type:normal;display:block}
+  .map{width:100%;height:auto;aspect-ratio:1;max-width:100%}
+  .notes{overflow:visible;padding:20px 16px 16px}
+  h1{font-size:27px}
+}
+</style>
+
+<div class="app">
+  <div class="stage">
+    <div class="map" id="map">
+      <canvas id="cv" role="img" aria-label="马赛马拉 3 公里观察窗口的动态生态雷达图" data-aria-en="Live ecological radar of a 3 km observation window in the Maasai Mara"></canvas>
+      <div class="hud"><b id="hudTime">16:00</b><span id="hudPhase">第1天 · 白昼</span><span id="hudSeason">旱季</span></div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <header class="mast">
+      <div class="top"><p class="eyebrow">Ol Kinyei · Maasai Mara</p><button class="btn lang" id="btnLang" type="button" aria-pressed="false" aria-label="Switch to English">En</button></div>
+      <h1 data-en="African Grassland Ecosystem Simulator">非洲草原生态模拟器</h1>
+      <p class="kicker" data-en="Habitats and Species Interactions">栖息地与种间关系</p>
+      <div class="horizon" aria-hidden="true"><svg viewBox="0 0 150 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="20" cy="17" r="6" stroke="var(--accent)" stroke-width="1.2"/>
+        <path d="M36 9 q2.2-2.2 4.4 0 q2.2-2.2 4.4 0 M47 14 q1.6-1.6 3.2 0 q1.6-1.6 3.2 0" stroke-width=".9"/>
+        <path d="M112 39.5 L112.6 27 Q113 23 118 19 M112.4 27 Q110 22.5 103 19.5 M112.8 32 Q116 28.5 124 25.5" stroke-width="1.4"/>
+        <path d="M86 19.5 Q90 13 101 12.5 Q106 8.5 116 10 Q127 8 133 13 Q142 13.5 143 18.5 Q131 21.5 114 20.5 Q98 22 86 19.5 Z" fill="currentColor" fill-opacity=".72" stroke-width=".8"/>
+        <path d="M66 39.5 l1.6-5 M68.6 39.5 l0-6 M71 39.5 l-1.4-4.2 M136 39.5 l1.2-3.6 M138.4 39.5 l0-4.6 M140.6 39.5 l-1.2-3.2" stroke-width=".9"/>
+      </svg></div>
+      <p class="sub" data-en="A 3 km × 3 km observation window: hunting, avoidance and scavenging across river, riverine forest, bushland and grassland.">3 公里 × 3 公里观察窗口：河流、河岸林、灌丛与草原上的捕食、回避与候食。</p>
+      <dl class="about">
+        <dt data-en="Research">研究</dt><dd data-en="Based on 16 years of research and conservation work by conservation explorer Simba Qiang Zhuo on lions, leopards and cheetahs in Kenya's Maasai Mara.">基于野保探险家星巴16年来在肯尼亚马赛马拉对狮子、花豹和猎豹的研究和保护工作。</dd>
+        <dt data-en="Place">地点</dt><dd data-en="Maasai Mara lies in southwestern Kenya, bordering Tanzania's Serengeti. It includes one national reserve and more than 20 private conservancies, with a total conservation area of over 3,200 square kilometres.">马赛马拉位于肯尼亚西南部，比邻坦桑尼亚的塞伦盖蒂，包括1个国家保护区和20多个私人保护区，自然保护地总面积超过了3200平方公里。</dd>
+      </dl>
+    </header>
+
+    <section class="ctl" aria-label="模拟控制" data-aria-en="Simulation controls">
+      <div class="row">
+        <button class="btn primary grow" id="btnPause" type="button">暂停</button>
+        <button class="btn grow" id="btnRestart" type="button" data-en="Restart">重新开始</button>
+      </div>
+      <div class="speed">
+        <span class="lab" data-en="Speed">速度</span>
+        <div class="seg" role="group" aria-label="模拟速度" data-aria-en="Simulation speed">
+          <button class="btn" id="spd1" type="button" aria-pressed="false">1×</button>
+          <button class="btn" id="spd4" type="button" aria-pressed="true">4×</button>
+          <button class="btn" id="spd12" type="button" aria-pressed="false">12×</button>
+        </div>
+      </div>
+      <div class="toggles">
+        <button class="btn tg" id="tgMig" type="button" aria-pressed="false" data-en="Migration">迁徙季</button>
+        <button class="btn tg" id="tgRain" type="button" aria-pressed="false" data-en="Wet season">雨季</button>
+        <button class="btn tg" id="tgLinks" type="button" aria-pressed="true" data-en="Interaction lines">互动连线</button>
+        <button class="btn tg" id="tgSweep" type="button" aria-pressed="false" data-en="Radar sweep">雷达扫描</button>
+      </div>
+    </section>
+
+    <section>
+      <h2><label for="selScene" data-en="Scenario">观察情景</label></h2>
+      <div class="selwrap"><select id="selScene">
+        <option value="natural" data-en="Natural observation">自然观察</option>
+        <option value="lionBig" data-en="Lions hunt big game">狮子围猎大型动物</option>
+        <option value="eleLion" data-en="Elephants chase off lions">大象驱赶狮子</option>
+        <option value="soloMale" data-en="Lone male lion">独行雄狮</option>
+        <option value="maleCoal" data-en="Male lions team up">雄狮偶尔结伴</option>
+        <option value="lionMate" data-en="Lion mating pair">狮子交配对</option>
+        <option value="oneKill" data-en="Lone lioness defends a kill">单只母狮守食争夺</option>
+        <option value="maleKill" data-en="Male lion at the kill">雄狮在场争食</option>
+        <option value="leoFamily" data-en="Leopard mother and cubs">花豹母子</option>
+        <option value="leoMate" data-en="Leopard mating pair">花豹交配对</option>
+        <option value="cheSolo" data-en="Lone cheetah">单只猎豹</option>
+        <option value="cheFamily" data-en="Cheetah mother and cubs">猎豹母子</option>
+        <option value="cheCoal" data-en="Male cheetah coalition">雄性猎豹联盟</option>
+        <option value="cheMate" data-en="Cheetah mating pair">猎豹交配对</option>
+      </select></div>
+    </section>
+
+    <section>
+      <h2 data-en="Predator rhythms">食肉动物节律</h2>
+      <dl class="rhythm">
+        <dt data-en="Lion">狮子</dt><dd id="rLion">—</dd>
+        <dt data-en="Leopard">花豹</dt><dd id="rLeo">—</dd>
+        <dt data-en="Cheetah">猎豹</dt><dd id="rChe">—</dd>
+        <dt data-en="Hyena">斑鬣狗</dt><dd id="rHy">—</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2 data-en="Recent events">最近事件</h2>
+      <ol id="events"><li class="old"><time>--:--</time><span data-en="Observation begins; animals are coming into view.">观察开始，动物正在进入视野。</span></li></ol>
+    </section>
+
+    <section>
+      <h2 data-en="Individual">个体详情</h2>
+      <div id="detail"><p class="empty">点击地图上的动物，查看物种、状态与所在植被带。</p></div>
+    </section>
+
+    <details id="dFilter">
+      <summary><span><span data-en="Species filter">物种筛选</span> <span class="cnt">· <span id="total">0</span> <span data-en="present">只在场</span></span></span></summary>
+      <ul id="spList"></ul>
+    </details>
+
+    <details id="dLegend" open>
+      <summary data-en="Legend">图例</summary>
+      <ul class="legend">
+        <li><span class="sw" style="background:var(--grass)"></span><span data-en="Grassland">草原</span></li>
+        <li><span class="sw" style="background:var(--bush)"></span><span data-en="Bushland">灌丛</span></li>
+        <li><span class="sw" style="background:var(--wood)"></span><span data-en="Woodland">林地</span></li>
+        <li><span class="sw" style="background:var(--water)"></span><span data-en="River">河流</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--soft)" stroke-width="1.4" stroke-dasharray="3 3" opacity=".7"/></svg><span data-en="Disturbance, avoidance">惊扰、回避</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="23" y2="4" stroke="var(--accent)" stroke-width="2"/><path d="M29 4 L22 1 L22 7 Z" fill="var(--accent)"/></svg><span data-en="Active hunt">正在捕猎</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-conflict)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Conflict, eviction">冲突、驱逐</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-drive)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Chase-off (elephant, male baboon)">驱赶（象、雄狒狒）</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-wait)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Waiting at or contesting a kill">候食、争食</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-call)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Hyenas calling for backup">斑鬣狗呼伴</span></li>
+        <li><svg width="30" height="14"><circle cx="15" cy="7" r="5.5" fill="none" stroke="var(--c-conflict)" stroke-width="1.6"/><path d="M12 4 L18 10 M18 4 L12 10" stroke="var(--c-conflict)" stroke-width="1.6"/></svg><span data-en="Kill site (flashing)">捕获现场（闪烁）</span></li>
+        <li><svg width="30" height="14"><path d="M21 7 L10 2 L10 12 Z" fill="#c0392b" stroke="var(--ink)" stroke-width=".8"/></svg><span data-en="Predator">食肉动物</span></li>
+      </ul>
+    </details>
+
+    <footer class="credits">
+      <p class="tab" data-en="Credits">出品</p>
+      <dl>
+        <dt data-en="Developed by">研发</dt><dd data-en="Simba Qiang Zhuo">星巴</dd>
+        <dt data-en="Published by">发布</dt><dd data-en="Mara Natural History Centre">马赛马拉自然历史中心</dd>
+        <dt data-en="Follow us">关注我们</dt><dd><span data-en="Simba Wildlife Explorer">星巴野保探险家</span>
+          <ul class="plat"><li data-en="Xiaohongshu">小红书</li><li data-en="WeChat Channels">微信视频号</li><li data-en="Bilibili">B站</li><li data-en="Douyin">抖音</li></ul></dd>
+      </dl>
+    </footer>
+    <p class="foot" data-en="Distances, ratios and probabilities are demonstration parameters for this simulator, not field statistics.">距离、比例与概率是本模拟器的演示参数，不作为野外统计结论。</p>
+  </aside>
+</div>
+
+<script>
+(()=>{
+'use strict';
+/* ===================== 基础 ===================== */
+const W=3000,G=300,CELL=W/G,GRASS=0,BUSH=1,WOOD=2,RIVER=3;
+const HAB_ZH=['草原','灌丛','林地','河流'],HAB_EN=['Grassland','Bushland','Woodland','River'];
+let EN=false;const t=(zh,en)=>EN?en:zh;
+const FONT='"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+const MONO='"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace';
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+const rint=(a,b)=>Math.floor(rnd(a,b+1));
+const chance=p=>Math.random()<p;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const pad=n=>String(n).padStart(2,'0');
+function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random())}
+function poisson(l){if(l<=0)return 0;if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
+function wpick(keys,w){let s=0;for(const k of keys)s+=w(k);let r=Math.random()*s;for(const k of keys){r-=w(k);if(r<=0)return k}return keys[keys.length-1]}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeNoise(seed){const r=mulberry(seed),N=64,g=new Float32Array(N*N);for(let i=0;i<g.length;i++)g[i]=r();
+  const at=(x,y)=>g[((y%N+N)%N)*N+((x%N+N)%N)],s=t=>t*t*(3-2*t);
+  const n=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=s(x-xi),fy=s(y-yi),a=at(xi,yi),b=at(xi+1,yi),c=at(xi,yi+1),d=at(xi+1,yi+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy};
+  return(x,y,oct=4)=>{let v=0,amp=.5,f=1,tot=0;for(let o=0;o<oct;o++){v+=n(x*f,y*f)*amp;tot+=amp;amp*=.5;f*=2}return v/tot}}
+
+/* ===================== 地形：弯曲河流、河岸林、灌丛、草原 ===================== */
+const RP=[[-220,560],[330,720],[760,1120],[1180,1010],[1560,1330],[1400,1790],[1820,2090],[2320,1840],[2720,2140],[3220,2400]];
+function catmull(P,seg){const out=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let j=0;j<seg;j++){const t=j/seg,t2=t*t,t3=t2*t,o=[0,0];for(let k=0;k<2;k++)o[k]=.5*(2*p1[k]+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);out.push(o)}}
+  out.push(P[P.length-1]);return out}
+const RIV=catmull(RP,22);
+const RHW=RIV.map((p,i)=>13+6*(1+Math.sin(i*.19))+2.5*(1+Math.sin(i*.057+2)));
+const hab=new Uint8Array(G*G),dRiv=new Float32Array(G*G),cells=[[],[],[],[]];
+function buildTerrain(){
+  const nA=makeNoise(11),nB=makeNoise(29),nC=makeNoise(53),sW=new Float32Array(G*G),sB=new Float32Array(G*G),land=[];
+  for(let gy=0;gy<G;gy++)for(let gx=0;gx<G;gx++){
+    const i=gy*G+gx,x=(gx+.5)*CELL,y=(gy+.5)*CELL;let best=1e9,hw=20;
+    for(let s=0;s<RIV.length-1;s++){const ax=RIV[s][0],ay=RIV[s][1],bx=RIV[s+1][0],by=RIV[s+1][1],dx=bx-ax,dy=by-ay;
+      let t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);t=t<0?0:t>1?1:t;const d=Math.hypot(x-ax-dx*t,y-ay-dy*t);if(d<best){best=d;hw=RHW[s]}}
+    dRiv[i]=best;
+    if(best<hw){hab[i]=RIVER;continue}
+    sW[i]=nA(x/420,y/420)-best/300+2.4*Math.max(0,nC(x/380,y/380)-.66);
+    sB[i]=nB(x/330,y/330)+.22*Math.exp(-best/350);land.push(i)}
+  const ws=land.map(i=>sW[i]).sort((a,b)=>b-a),wt=ws[Math.floor(land.length*.15)];
+  const rest=[];for(const i of land){if(sW[i]>wt)hab[i]=WOOD;else rest.push(i)}
+  const bs=rest.map(i=>sB[i]).sort((a,b)=>b-a),bt=bs[Math.floor(land.length*.25)];
+  for(const i of rest)hab[i]=sB[i]>bt?BUSH:GRASS;
+  for(let gy=5;gy<G-5;gy++)for(let gx=5;gx<G-5;gx++){const i=gy*G+gx;cells[hab[i]].push(i)}
+}
+const gi=(x,y)=>clamp(Math.floor(y/CELL),0,G-1)*G+clamp(Math.floor(x/CELL),0,G-1);
+const habAt=(x,y)=>hab[gi(x,y)];
+const inMap=(x,y,m)=>x>=m&&y>=m&&x<=W-m&&y<=W-m;
+
+/* ===================== 物种表 ===================== */
+const SP={
+  lion:{zh:'狮子',pred:1,bg:22,hab:[0,1,2],sz:5.4,col:'#c0392b',shape:'tri',label:'always',note:'每天活跃约 2—4 小时，主要在清晨、傍晚和夜晚，其余时间休息；饿了更活跃，吃饱了休息更久；冲刺上限 50 米；多在灌丛、林地休息。'},
+  leopard:{zh:'花豹',pred:1,bg:6,hab:[2],sz:4.6,col:'#8e44ad',shape:'dia',label:'always',note:'每天活跃平均约 3 小时，饿了更活跃，吃饱了休息更久；夜间活动，林地伏击，冲刺上限 10 米；偏好狒狒与绿猴，也捕猎林羚、犬羚、黑斑羚（5 米内启动时成功率 35%）。'},
+  cheetah:{zh:'猎豹',pred:1,bg:5,hab:[0],sz:4.4,col:'#e67e22',shape:'dia',label:'always',note:'偶尔进入窗口；每天活跃平均约 3 小时，饿了更活跃，吃饱了休息更久；冲刺上限 100 米。'},
+  hyena:{zh:'斑鬣狗',gz:'斑鬣狗群',pred:1,bg:100,hab:[1],sz:4,col:'#a0785a',shape:'sq',label:'always',note:'数量 0—30 只：平时零星或小群，发现狮子捕猎水牛、河马、大象时大量聚集；跟随狮子候食，可呼伴、集群捕猎与争食。'},
+  jackal:{zh:'黑背胡狼',pred:1,bg:120,hab:[1],sz:3.1,col:'#c9a227',shape:'sq',label:'always',note:'配对生活，在约 540 米半径的领地内巡游与候食。'},
+  buffalo:{zh:'非洲水牛',gz:'非洲水牛群',bg:480,hab:[0,1],spawn:[0],sz:3.7,col:'#4f4a57',label:'always',cnt:1,herd:[4,14],fl:.85,note:'至少 5 只母狮参与，狮子才有机会捕获。'},
+  eland:{zh:'大羚羊',bg:150,hab:[0,1],spawn:[0],sz:3.5,col:'#b08d57',label:'quiet',herd:[2,6]},
+  zebra:{zh:'斑马',gz:'斑马群',bg:1200,hab:[0,1],spawn:[0],sz:3,col:'#f4f1e8',label:'alert',cnt:1,herd:[5,12],fl:.95},
+  wildebeest:{zh:'角马',gz:'角马群',bg:2000,hab:[0,1],spawn:[0],sz:3,col:'#6e7b8b',label:'alert',cnt:1,herd:[8,30],fl:.95},
+  tommy:{zh:'汤姆森瞪羚',gz:'汤姆森瞪羚群',bg:3000,hab:[0],strict:1,sz:2.1,col:'#d9a05b',label:'alert',cnt:1,herd:[8,25],fl:1.14},
+  grant:{zh:'格兰特瞪羚',gz:'格兰特瞪羚群',bg:600,hab:[0],strict:1,sz:2.4,col:'#e3c08a',label:'alert',cnt:1,herd:[3,10],fl:1.1},
+  impala:{zh:'黑斑羚',gz:'黑斑羚群',bg:1500,hab:[1,2],sz:2.5,col:'#c96f3b',label:'alert',cnt:1,herd:[5,15],fl:1.08},
+  waterbuck:{zh:'水羚',gz:'水羚群',bg:600,hab:[1,2],sz:2.9,col:'#8a7a6a',label:'alert',cnt:1,herd:[2,6],note:'在灌丛、林地活动，不远离水源。'},
+  dikdik:{zh:'犬羚',bg:800,hab:[1,2],sz:1.7,col:'#b5a08a',label:'quiet',herd:[2,2],note:'一夫一妻，总是成对结伴活动。'},
+  topi:{zh:'转角牛羚',gz:'转角牛羚群',bg:750,hab:[0],strict:1,sz:2.9,col:'#7a4b3a',label:'alert',cnt:1,herd:[3,8]},
+  giraffe:{zh:'长颈鹿',gz:'长颈鹿群',bg:150,hab:[2,1],spawn:[2],sz:3.9,col:'#e0b040',label:'always',cnt:1,herd:[2,6],note:'须至少 6 只母狮加 1—3 只雄狮参与，才有被捕获的可能。'},
+  elephant:{zh:'非洲象',gz:'象群',bg:60,hab:[2,1],spawn:[2],sz:5.2,col:'#8d99a6',label:'always',cnt:1,note:'昼夜都活动，每天平均只休息约 2 小时；会主动驱赶 120 米内的狮子；须至少 6 只母狮加 1—3 只雄狮参与，才有被捕获的可能。'},
+  hippo:{zh:'河马',gz:'河马群',bg:2,hab:[3],strict:1,sz:4.2,col:'#a77b8a',label:'always',cnt:1,note:'主要留在河流；须至少 6 只母狮加 1—3 只雄狮参与，才有被捕获的可能。'},
+  warthog:{zh:'疣猪',bg:300,hab:[1,0],spawn:[1],sz:2.2,col:'#9a8f80',label:'quiet',herd:[1,4],fl:.9},
+  baboon:{zh:'狒狒',gz:'狒狒群',bg:450,hab:[2],sz:2.4,col:'#8f8a4a',label:'always',cnt:1,note:'林地常驻群体，领地半径约 300 米；雄狒狒不回避花豹，还会把 50 米内的花豹赶走。'},
+  vervet:{zh:'绿猴',gz:'绿猴群',bg:220,hab:[2],sz:1.9,col:'#a9c06a',label:'always',cnt:1,note:'林地常驻群体，会主动绕开狒狒群。'},
+  hartebeest:{zh:'狷羚',gz:'狷羚群',bg:null,hab:[0],strict:1,sz:2.9,col:'#c98a5a',label:'alert',cnt:1,herd:[3,8]},
+  bushbuck:{zh:'林羚',bg:null,hab:[2],sz:2.4,col:'#a65f3a',label:'quiet',herd:[1,1],note:'独居，各自在林地活动。'},
+};
+for(const [k,v] of Object.entries({'lion': ['Lion', null, 'Active about 2–4 hours a day, mostly at dawn, dusk and night; rests the rest of the time. Hungry lions are more active, full ones rest longer. Sprint limit 50 m; rests mostly in bushland and woodland.'], 'leopard': ['Leopard', null, 'Active about 3 hours a day on average, more when hungry and less when full. Nocturnal woodland ambusher with a 10 m sprint limit. Prefers baboons and vervets; also takes bushbuck, dik-dik and impala (35% success when launched within 5 m).'], 'cheetah': ['Cheetah', null, 'An occasional visitor. Active about 3 hours a day on average, more when hungry and less when full. Sprint limit 100 m.'], 'hyena': ['Spotted hyena', 'Hyena clan', '0–30 individuals: usually alone or in small groups, gathering in large numbers when lions take buffalo, hippo or elephant. Follows lions to scavenge; can call for backup, hunt as a clan and contest kills.'], 'jackal': ['Black-backed jackal', null, 'Lives in pairs, patrolling and scavenging within a territory about 540 m in radius.'], 'buffalo': ['African buffalo', 'Buffalo herd', 'Lions need at least 5 lionesses taking part to have any chance of a kill.'], 'eland': ['Eland', null, null], 'zebra': ['Zebra', 'Zebra herd', null], 'wildebeest': ['Wildebeest', 'Wildebeest herd', null], 'tommy': ["Thomson's gazelle", "Thomson's gazelles", null], 'grant': ["Grant's gazelle", "Grant's gazelles", null], 'impala': ['Impala', 'Impala herd', null], 'waterbuck': ['Waterbuck', 'Waterbuck herd', 'Lives in bushland and woodland, never far from water.'], 'dikdik': ['Dik-dik', null, 'Monogamous; always moves as a pair.'], 'topi': ['Topi', 'Topi herd', null], 'giraffe': ['Giraffe', 'Giraffes', 'Can only be taken when at least 6 lionesses plus 1–3 male lions take part.'], 'elephant': ['African elephant', 'Elephant herd', 'Active day and night, resting only about 2 hours a day. Chases off lions within 120 m. Can only be taken when at least 6 lionesses plus 1–3 male lions take part.'], 'hippo': ['Hippo', 'Hippo pod', 'Stays mostly in the river. Can only be taken when at least 6 lionesses plus 1–3 male lions take part.'], 'warthog': ['Warthog', null, null], 'baboon': ['Olive baboon', 'Baboon troop', 'Resident woodland troop with a territory about 300 m in radius. Male baboons do not avoid leopards and will drive off any leopard within 50 m.'], 'vervet': ['Vervet monkey', 'Vervet troop', 'Resident woodland troop that steers clear of the baboons.'], 'hartebeest': ['Hartebeest', 'Hartebeest herd', null], 'bushbuck': ['Bushbuck', null, 'Solitary; each animal keeps to its own patch of woodland.']})){SP[k].en=v[0];if(v[1])SP[k].gen=v[1];if(v[2])SP[k].ne=v[2]}
+const nm=sp=>t(SP[sp].zh,SP[sp].en),gname=sp=>t(SP[sp].gz||SP[sp].zh,SP[sp].gen||SP[sp].en);
+function low(sp){const n=SP[sp].en;return /^(Thomson|Grant|African|Olive)/.test(n)?n:n[0].toLowerCase()+n.slice(1)}
+function art(sp){const n=low(sp);return(/^[aeiouAEIOU]/.test(n)?'an ':'a ')+n}
+const V={graze:2.5,walk:12,trot:18,avoid:18,flee:24};
+const HUNT={
+  lion:{budget:50,vs:30,stalk:8,succ:.35,s0:9,s1:17,join:45},
+  leopard:{budget:10,vs:28,stalk:6,succ:.3,s0:4,s1:6,join:0},
+  cheetah:{budget:100,vs:40,stalk:8,succ:.5,s0:24,s1:38,join:45},
+  hyena:{budget:150,vs:27,stalk:9,succ:.25,s0:16,s1:26,join:55},
+};
+const FEAR={
+  lion:{R:100,D:120,s:new Set(['zebra','wildebeest','eland','tommy','grant','impala','waterbuck','dikdik','topi','warthog','hartebeest','bushbuck'])},
+  cheetah:{R:100,D:120,s:new Set(['tommy','grant','impala'])},
+  leopard:{R:50,D:65,s:new Set(['impala','baboon','vervet','warthog','bushbuck','dikdik'])},
+};
+const LW_MIG={wildebeest:45,zebra:30,buffalo:4,warthog:4,eland:4,tommy:5,impala:5,topi:3,giraffe:.5,elephant:.5,hippo:.5};
+const LW_DRY={wildebeest:10,zebra:10,buffalo:35,warthog:30,eland:4,tommy:4,impala:4,topi:3,giraffe:.5,elephant:.5,hippo:.5};
+const BIG=new Set(['buffalo','giraffe','elephant','hippo']);
+const MALE_REQ=new Set(['giraffe','elephant','hippo']); // 须一群狮子（至少 6 只母狮加 1—3 只雄狮）实际参与才有成功机会
+const STATE_EN={rest:'Resting',toRest:'Heading to cover to rest',roam:'Active',stalk:'Stalking',assemble:'Gathering',sprint:'Sprinting',tired:'Spent after sprint',feed:'Feeding',guard:'Resting by the kill',wait:'Waiting to scavenge',follow:'Following',retreat:'Retreating',mate:'Mating',leave:'Leaving the window',enter:'Entering the window',graze:'Grazing',avoid:'Moving away',flee:'Fleeing',calm:'Alert',return:'Returning to habitat',charge:'Chasing off lions'};
+const STATE_ZH={rest:'休息',toRest:'前往隐蔽处休息',roam:'活动',stalk:'潜行接近',assemble:'集结',sprint:'冲刺追击',tired:'冲刺力竭',feed:'进食',guard:'休息守食',wait:'候食',follow:'跟随',retreat:'退避',mate:'交配期',leave:'离开窗口',enter:'进入窗口',graze:'采食',avoid:'主动回避',flee:'逃离追击',calm:'警戒',return:'返回栖息地',charge:'驱赶狮子'};
+
+/* ===================== 状态 ===================== */
+let A=[],herds=[],kills=[],hunts=[],fx=[],ghosts=[],events=[],pending=[],LD={};
+let T=0,UID=1,sel=null,filter=null,evDirty=true,lastEv={},lastEvT=-99;
+let lionPhase=0,chePhase=0,leoStart=20,wasLA=false,cheNext=Infinity,hyNext=Infinity,hyUntil=0,hyOpp=0,hyCall=0,hyMove=0,accFast=0,accSlow=0;
+let running=true,speed=4,mig=false,rain=false,linksOn=true,sweepOn=false,scene='natural';
+
+/* 昼夜习性：d 日行，n 夜行；夜间按 18:30—06:30 计。
+   反常率 15%：非习性时段里，每个群体每 2 小时抽一次，15% 概率照常活动。
+   活动窗口按"习性时段 + 15% 反常时段"折算；花豹、猎豹的窗口再随饥饿程度伸缩（见下）。
+   狮子（c）：每天活跃 2—4 小时（平均 3 小时），主要在清晨、傍晚和夜晚（17:00—08:00），其余时间休息。 */
+const DIEL={lion:'c',leopard:'n',cheetah:'d',hyena:'n',jackal:'n',buffalo:'d',eland:'d',zebra:'d',wildebeest:'d',tommy:'d',grant:'d',impala:'d',waterbuck:'d',dikdik:'d',topi:'d',giraffe:'d',elephant:'a',hippo:'n',warthog:'d',baboon:'d',vervet:'d',hartebeest:'d',bushbuck:'d'}; // a：昼夜活动
+const DIEL_ZH={d:'日行',n:'夜行',a:'昼夜活动',c:'夜行（傍晚、夜间、清晨活动）'},DIEL_EN={d:'Diurnal',n:'Nocturnal',a:'Active day and night',c:'Nocturnal (dusk, night and dawn)'};
+/* 花豹、猎豹：每天活跃平均约 3 小时，随饥饿程度伸缩（吃饱 0.4 倍，极饿 2 倍）。
+   饥饿值 0—1：不进食时匀速上升（花豹约 36 小时、猎豹约 24 小时升满），在猎物旁进食约 25 分钟降到 0。 */
+const ODD=.15,LION_SCENE_W=30,CHE_W0=18,LEO_L0=2.3,LEO_ODD_W0=27,HUNGER_T={leopard:2160,cheetah:1440,lion:2880},LION_K=.7;
+let SEED=1,lionForce=-1,leoLead=null,cheLead=null;
+const hmult=p=>p&&!p.gone&&p.hunger!==undefined?.4+1.6*p.hunger:1;
+const hungerZh=p=>!p||p.hunger===undefined?'':p.hunger<.25?t('吃饱','full'):p.hunger<.6?t('半饱','half full'):p.hunger<.85?t('饥饿','hungry'):t('非常饥饿','very hungry');
+const hourOf=()=>(T/60)%24;
+const isNight=()=>{const h=hourOf();return h>=18.5||h<6.5};
+function hash(a,b){let x=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^SEED;x=Math.imul(x^(x>>>13),1274126177);x^=x>>>16;x=Math.imul(x,2246822519);x^=x>>>13;return(x>>>0)/4294967296}
+function dielActive(sp,gid){
+  // 昼夜活动的物种（大象）：每群每天只有一段休息，时长 1.5—2.5 小时（平均 2 小时），起始时刻每天随机
+  if(DIEL[sp]==='a'){const d=Math.floor(T/1440),s=hash(gid,d*2+1000)*21.5,h=hourOf();return!(h>=s&&h<s+1.5+hash(gid,d*2+1001))}
+  return((DIEL[sp]==='n')===isNight())||hash(gid,Math.floor(T/120))<ODD}
+const lionOn=()=>{const h=hourOf();return h>=17||h<8}; // 傍晚、夜晚、清晨
+const lionW=()=>(14.7+hash(11,Math.floor(T/1440))*14.6)*LION_K; // 每 120 分钟的基准活动窗口，按天变化；每只狮子再按自己的饥饿程度伸缩
+const lionBaseOn=()=>lionOn()||hash(1,Math.floor((T+lionPhase)/120))<ODD;
+const lionActive=()=>T<lionForce||(((T+lionPhase)%120)<lionW()&&lionBaseOn());
+const lionActiveFor=p=>T<lionForce||(((T+lionPhase)%120)<lionW()*hmult(p)&&lionBaseOn());
+const cheActive=()=>((T+chePhase)%120)<CHE_W0*hmult(cheLead)&&(!isNight()||hash(2,Math.floor((T+chePhase)/120))<ODD);
+function leoActive(){const m=hmult(leoLead),h=hourOf(),e=(leoStart+LEO_L0*m)%24;if(leoStart<e?(h>=leoStart&&h<e):(h>=leoStart||h<e))return true;return!isNight()&&(T%120)<LEO_ODD_W0*m&&hash(3,Math.floor(T/120))<ODD}
+const hyActive=()=>dielActive('hyena',7);
+const alive=a=>!!a&&!a.gone&&!a.dead&&a.fade===1;
+const vis=a=>!a.dead&&a.alpha>.25;
+
+function bi(f,e){if(typeof f!=='function')return f;const s0=EN;EN=e;try{return f()}finally{EN=s0}}
+function ev(text,key,cd,low){
+  if(key){if(lastEv[key]!==undefined&&T-lastEv[key]<cd)return;lastEv[key]=T}
+  if(low&&T-lastEvT<4)return;
+  if(!low)lastEvT=T;
+  const h=hourOf(),hh=Math.floor(h);events.unshift({t:pad(hh)+':'+pad(Math.floor((h-hh)*60)),zh:bi(text,false),en:bi(text,true)});events.length=Math.min(events.length,2);evDirty=true}
+
+/* ---------- 取点 ---------- */
+function okFor(sp,x,y){const i=gi(x,y);if(!SP[sp].hab.includes(hab[i]))return false;if(sp==='waterbuck'&&dRiv[i]>380)return false;return true}
+function randSpot(sp,habs){const hs=habs||SP[sp].spawn||SP[sp].hab;for(let k=0;k<80;k++){const c=pick(cells[pick(hs)]);if(c===undefined)continue;const x=(c%G+.5)*CELL+rnd(-4,4),y=(Math.floor(c/G)+.5)*CELL+rnd(-4,4);if(sp==='waterbuck'&&dRiv[c]>380)continue;return{x,y}}return{x:W/2,y:W/2}}
+function nearSpot(sp,x,y,R,home){for(let k=0;k<18;k++){const an=rnd(6.283),r=R*Math.sqrt(Math.random()),nx=x+Math.cos(an)*r,ny=y+Math.sin(an)*r;if(!inMap(nx,ny,15))continue;if(home&&Math.hypot(nx-home.x,ny-home.y)>home.r)continue;if(okFor(sp,nx,ny))return{x:nx,y:ny}}return null}
+function landNear(x,y,R){for(let k=0;k<14;k++){const an=rnd(6.283),r=R*Math.sqrt(Math.random()),nx=x+Math.cos(an)*r,ny=y+Math.sin(an)*r;if(inMap(nx,ny,15)&&habAt(nx,ny)!==RIVER)return{x:nx,y:ny}}return null}
+function nearestHab(x,y,habs,sp){for(let r=0;r<=W;r+=CELL*1.5){const n=r?Math.max(8,Math.round(r/8)):1,a0=rnd(6.283);for(let i=0;i<n;i++){const an=a0+i/n*6.283,px=x+Math.cos(an)*r,py=y+Math.sin(an)*r;if(!inMap(px,py,12))continue;if(sp?okFor(sp,px,py):habs.includes(habAt(px,py)))return{x:px,y:py}}}return{x,y}}
+function edgeSpot(habs){for(let k=0;k<60;k++){const s=rint(0,3),u=rnd(60,W-60),p=s===0?{x:8,y:u}:s===1?{x:W-8,y:u}:s===2?{x:u,y:8}:{x:u,y:W-8};const h=habAt(p.x,p.y);if(h!==RIVER&&(k>40||!habs||habs.includes(h)))return p}return{x:8,y:W/2}}
+function clampPt(x,y){return{x:clamp(x,10,W-10),y:clamp(y,10,W-10)}}
+function placeNear(cx,cy,D){for(let k=0;k<40;k++){const an=rnd(6.283),x=cx+Math.cos(an)*D,y=cy+Math.sin(an)*D;if(inMap(x,y,40)&&habAt(x,y)!==RIVER)return{x,y}}return clampPt(cx+D,cy)}
+
+/* ---------- 生成 ---------- */
+function mk(sp,x,y,o){const a=Object.assign({id:UID++,sp,x,y,tx:x,ty:y,hx:1,hy:0,v:0,state:SP[sp].pred?'roam':'graze',alpha:0,fade:1,wait:rnd(0,3),cool:0,lineUntil:0,ox:rnd(-12,12),oy:rnd(-12,12)},o);A.push(a);return a}
+function mkHerd(sp,c,k,o){const h=Object.assign({id:UID++,sp,cx:c.x,cy:c.y,tx:c.x,ty:c.y,wait:rnd(0,15),r:20+9*Math.sqrt(k),m:[],v:rnd(1.2,2.4),initN:k},o);
+  for(let i=0;i<k;i++){const s=nearSpot(sp,c.x,c.y,h.r,h.home)||c;const a=mk(sp,s.x,s.y,{herd:h});h.m.push(a)}herds.push(h);return h}
+function spawnHerds(sp,n){const S=SP[sp];if(n<=0)return;
+  if(sp==='dikdik'&&n%2)n++; // 犬羚总是成对
+  if(sp==='baboon'||sp==='vervet'){let c=randSpot(sp);if(sp==='vervet'){const b=herds.find(h=>h.sp==='baboon');for(let k=0;k<40&&b&&Math.hypot(c.x-b.home.x,c.y-b.home.y)<620;k++)c=randSpot(sp)}
+    const h=mkHerd(sp,c,n,{home:{x:c.x,y:c.y,r:300},r:55});
+    if(sp==='baboon')h.m.slice(0,Math.max(1,Math.round(n*.25))).forEach(a=>{a.male=1}); // 雄狒狒：不回避花豹
+    return}
+  while(n>0){let k=S.herd?Math.min(n,rint(S.herd[0],S.herd[1])):n;if(S.herd&&n-k>0&&n-k<Math.max(1,S.herd[0]/2))k=n;mkHerd(sp,randSpot(sp),k,sp==='dikdik'?{r:10}:undefined);n-=k}}
+function leaveTo(list){if(!list.length)return;let cx=0,cy=0;for(const a of list){cx+=a.x;cy+=a.y}cx/=list.length;cy/=list.length;
+  const e=[cx,W-cx,cy,W-cy],m=Math.min(...e);let tx=cx,ty=cy;if(m===e[0])tx=5;else if(m===e[1])tx=W-5;else if(m===e[2])ty=5;else ty=W-5;
+  for(const a of list){if(a.hunt)endHunt(a.hunt);a.kill=null;a.waitKill=null;a.support=null;a.state='leave';a.tx=clamp(tx+(tx===cx?a.ox*3:0),5,W-5);a.ty=clamp(ty+(ty===cy?a.oy*3:0),5,W-5)}}
+function spawnCheetah(mode,inside){mode=mode||wpick(['solo','family','coal','mate'],k=>({solo:55,family:18,coal:21,mate:6})[k]);
+  const n=mode==='solo'?1:mode==='family'?3:mode==='coal'?rint(2,4):2,p=inside?randSpot('cheetah'):edgeSpot([GRASS]);
+  const lead=mk('cheetah',p.x,p.y,{grp:'C'+UID,until:T+rnd(150,300),state:inside?'rest':'enter',mode,mate:mode==='mate',hunger:rnd(.3,.95)});cheLead=lead;
+  if(!inside){const s=nearSpot('cheetah',clamp(p.x,500,W-500),clamp(p.y,500,W-500),420)||{x:W/2,y:W/2};lead.tx=s.x;lead.ty=s.y}
+  for(let i=1;i<n;i++)mk('cheetah',p.x+rnd(-10,10),p.y+rnd(-10,10),{grp:lead.grp,lead,cub:mode==='family',mate:mode==='mate',mode,state:'follow'});
+  if(!inside)ev(()=>t(({solo:'一只猎豹',family:'猎豹母子',coal:'雄性猎豹联盟',mate:'猎豹交配对'})[mode]+'进入观察窗口',({solo:'A cheetah',family:'A cheetah mother with cubs',coal:'A male cheetah coalition',mate:'A mating pair of cheetahs'})[mode]+' enters the window'),'che',5);return lead}
+function spawnHyenas(inside,n,at){n=n||(chance(.2)?1:rint(3,8));const p=at||(inside?randSpot('hyena'):edgeSpot([BUSH,GRASS]));const out=[];
+  for(let i=0;i<n;i++)out.push(mk('hyena',clamp(p.x+rnd(-18,18),8,W-8),clamp(p.y+rnd(-18,18),8,W-8),{ox:rnd(-22,22),oy:rnd(-22,22)}));
+  hyUntil=T+rnd(120,240);hyOpp=T+rnd(8,20);hyMove=0;hyNext=Infinity;if(!inside)ev(()=>t(n>1?'斑鬣狗小群进入观察窗口':'一只斑鬣狗进入观察窗口',n>1?'A small hyena clan enters the window':'A lone hyena enters the window'),'hyIn',5,1);return out}
+function spawnSupport(caller){if(!alive(caller))return;let best=null,bd=1e9;for(let k=0;k<6;k++){const e=edgeSpot(null),d=Math.hypot(e.x-caller.x,e.y-caller.y);if(d<bd){bd=d;best=e}}
+  mk('hyena',best.x,best.y,{support:caller,supUntil:T+50,ox:rnd(-22,22),oy:rnd(-22,22),tx:caller.x,ty:caller.y});hyUntil=Math.max(hyUntil,T+90)}
+
+function init(){
+  A=[];herds=[];kills=[];hunts=[];fx=[];ghosts=[];events=[];pending=[];LD={};sel=null;UID=1;lastEv={};lastEvT=-99;evDirty=true;
+  T=17*60+rnd(0,40);SEED=(Math.random()*2147483647)|0;lionForce=-1;leoLead=null;cheLead=null;lionPhase=rnd(0,120);chePhase=rnd(0,120);leoStart=rnd(18.5,21.5);cheNext=Infinity;hyNext=Infinity;hyCall=0;accFast=0;accSlow=0;
+  const f={natural:{},lionBig:{minF:6},eleLion:{},soloMale:{male:'solo'},maleCoal:{male:'coal'},lionMate:{male:'mate'},oneKill:{hy:0,minF:2},maleKill:{male:'solo',hy:0},
+    leoFamily:{leo:'family'},leoMate:{leo:'mate'},cheSolo:{che:'solo'},cheFamily:{che:'family'},cheCoal:{che:'coal'},cheMate:{che:'mate'}}[scene]||{};
+  const dens=rnd(.012,.018);
+  for(const sp in SP){const S=SP[sp];if(S.pred)continue;let n;
+    if(sp==='elephant'){const r=Math.random();n=r<.6?0:r<.75?1:rint(2,5)}
+    else if(sp==='hippo')n=rain?(chance(.9)?rint(1,4):0):(chance(.7)?rint(1,2):0);
+    else if(sp==='hartebeest')n=rint(3,8);else if(sp==='bushbuck')n=rint(2,6);
+    else{let m=1;if(mig&&(sp==='zebra'||sp==='wildebeest'||sp==='tommy'))m=2.5;if(sp==='giraffe')m=2;n=poisson(S.bg*dens*m);if(sp==='baboon'||sp==='vervet')n=Math.max(6,n)}
+    spawnHerds(sp,n);
+    if(sp==='elephant'&&n===1)herds[herds.length-1].loneBull=true}
+  // 狮子：母狮 1—8 只随机出现，分散成 1—3 只的小组
+  let nF=rint(1,8);if(f.minF)nF=Math.max(nF,f.minF);
+  const gs=[];for(let left=nF;left>0;){const k=Math.min(left,rint(1,3));gs.push(k);left-=k}gs.sort((a,b)=>b-a);
+  const spots=[];gs.forEach((n,g)=>{let c;for(let k=0;k<40;k++){c=randSpot('lion',[BUSH,WOOD]);if(inMap(c.x,c.y,160)&&spots.every(s=>Math.hypot(s.x-c.x,s.y-c.y)>520))break}
+    spots.push(c);for(let i=0;i<n;i++)mk('lion',c.x+rnd(-12,12),c.y+rnd(-12,12),{grp:'L'+g,state:'rest'})});
+  const mm=f.male||(()=>{const r=Math.random();return r<.5?'none':r<.78?'solo':r<.9?'two':r<.96?'coal':'mate'})();
+  if(mm==='solo'||mm==='two'){for(let i=0;i<(mm==='solo'?1:2);i++){const c=randSpot('lion',[BUSH,WOOD]);mk('lion',c.x,c.y,{grp:'M'+i,male:1,state:'rest'})}}
+  else if(mm==='coal'){const c=randSpot('lion',[BUSH,WOOD]),n=rint(2,3);for(let i=0;i<n;i++)mk('lion',c.x+rnd(-12,12),c.y+rnd(-12,12),{grp:'M0',male:1,state:'rest'})}
+  else if(mm==='mate'){const c=randSpot('lion',[BUSH,WOOD]);mk('lion',c.x,c.y,{grp:'MP',male:1,mate:1,state:'rest'});const fL=A.find(a=>a.sp==='lion'&&a.grp==='L0');fL.grp='MP';fL.mate=1;fL.x=c.x+8;fL.y=c.y+5}
+  {const gh={};for(const a of A)if(a.sp==='lion'){if(!(a.grp in gh))gh[a.grp]=rnd(.2,.85);a.hunger=gh[a.grp]+rnd(0,.1)}} // 同组狮子饥饿程度相近
+  // 花豹
+  const lm=f.leo||(()=>{const r=Math.random();return r<.8?'solo':r<.92?'family':'mate'})();
+  {const c=randSpot('leopard'),lead=mk('leopard',c.x,c.y,{state:'rest',mode:lm,mate:lm==='mate',nextHunt:0,hunger:rnd(.3,.9)});leoLead=lead;
+    if(lm==='family')for(let i=0;i<2;i++)mk('leopard',c.x+rnd(-8,8),c.y+rnd(-8,8),{lead,cub:1,state:'follow',leaveAt:T+rnd(420,700)});
+    if(lm==='mate')mk('leopard',c.x+7,c.y+4,{lead,mate:1,state:'follow',leaveAt:T+rnd(150,300)})}
+  // 猎豹、斑鬣狗：访客
+  if(f.che)spawnCheetah(f.che,true);else if(chance(.35))spawnCheetah(null,true);else cheNext=T+rnd(20,90);
+  if(f.hy===undefined){if(chance(.65))spawnHyenas(true);else hyNext=T+rnd(5,30)}
+  // 黑背胡狼：1—2 对
+  {const n=rint(1,2),cs=[];for(let p=0;p<n;p++){let c;for(let k=0;k<40;k++){c=randSpot('jackal');if(inMap(c.x,c.y,300)&&cs.every(s=>Math.hypot(s.x-c.x,s.y-c.y)>700))break}cs.push(c);
+    const home={x:c.x,y:c.y,r:540},lead=mk('jackal',c.x,c.y,{home,pair:p,jc:0,think:rnd(0,1)});mk('jackal',c.x+8,c.y+6,{home,pair:p,lead,state:'follow'})}}
+  wasLA=Math.floor((T+lionPhase)/120);
+  ev(()=>t('观察开始：'+(mig?'迁徙季':'非迁徙季')+'，'+(rain?'雨季':'旱季')+'。','Observation begins: '+(mig?'migration season':'no migration')+', '+(rain?'wet season':'dry season')+'.'),'start',0);
+  applyScene();
+}
+function lionActiveNow(){lionPhase=(120-(T%120))%120;lionForce=T+LION_SCENE_W;wasLA=Math.floor((T+lionPhase)/120);for(const a of A)if(a.sp==='lion'){a.decided=true;if(a.state==='rest')a.state='roam'}}
+function makeStaticKill(x,y,sp,eaters){const k={id:UID++,x,y,sp,t0:T,until:T+70,owner:'lion',eaters:[]};for(const p of eaters){p.kill=k;p.state='feed';p.x=x+rnd(-7,7);p.y=y+rnd(-7,7);p.fx=p.x;p.fy=p.y;k.eaters.push(p)}kills.push(k);return k}
+function applyScene(){
+  const Ls=()=>A.filter(a=>a.sp==='lion'&&!a.male&&!a.mate);
+  if(scene==='lionBig'){
+    let bh=herds.filter(h=>h.sp==='buffalo').sort((a,b)=>b.m.length-a.m.length)[0];
+    if(!bh||bh.m.length<5){let c;for(let k=0;k<40;k++){c=randSpot('buffalo');if(inMap(c.x,c.y,450))break}bh=mkHerd('buffalo',c,rint(7,10))}
+    const c=placeNear(bh.cx,bh.cy,210),ls=Ls().slice(0,6);ls.forEach(l=>{l.grp='L0';l.hunger=.85;l.x=c.x+rnd(-18,18);l.y=c.y+rnd(-18,18)});
+    lionActiveNow();const q=bh.m.slice().sort((a,b)=>dist(a,c)-dist(b,c))[0];startHunt(ls,q,'lion');ev(()=>t(ls.length+'只母狮集结，准备围猎非洲水牛',ls.length+' lionesses gather to hunt buffalo'),'sc',0)}
+  else if(scene==='eleLion'){
+    const L=A.find(a=>a.sp==='lion'),c=placeNear(L.x,L.y,170);
+    const h=mkHerd('elephant',c,3);h.tx=L.x;h.ty=L.y;h.wait=0;h.v=7;h.r=22;ev(()=>t('象群正走向休息中的狮子','An elephant herd walks toward resting lions'),'sc',0)}
+  else if(scene==='oneKill'||scene==='maleKill'){
+    const L=Ls()[0];L.grp='LK';let c;for(let k=0;k<40;k++){c=randSpot('zebra');if(inMap(c.x,c.y,500))break}
+    const eat=[L];if(scene==='maleKill'){const m=A.find(a=>a.sp==='lion'&&a.male);m.grp='LK';eat.push(m)}
+    makeStaticKill(c.x,c.y,'zebra',eat);
+    spawnHyenas(true,scene==='oneKill'?rint(6,8):rint(8,10),placeNear(c.x,c.y,330));
+    ev(()=>t(scene==='oneKill'?'单只母狮守着斑马，斑鬣狗群正在靠近':'雄狮在场守食，斑鬣狗群只能候食',scene==='oneKill'?'A lone lioness guards a zebra; hyenas close in':'A male lion guards the kill; hyenas can only wait'),'sc',0)}
+}
+
+/* ===================== 运动 ===================== */
+function moveTo(a,tx,ty,sp,dt){const dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);if(d<1e-6){a.v=0;return 0}const st=Math.min(d,sp*dt);a.x+=dx/d*st;a.y+=dy/d*st;a.hx=dx/d;a.hy=dy/d;a.v=sp;return d-st}
+
+/* ---------- 食草动物 ---------- */
+function startAvoid(a,p){const F=FEAR[p.sp]||{R:100,D:120};let ang=Math.atan2(a.y-p.y,a.x-p.x)+rnd(-.6,.6);const D=F.D+rnd(0,30);
+  let t=null;for(let k=0;k<5;k++){const x=p.x+Math.cos(ang)*D,y=p.y+Math.sin(ang)*D;if(inMap(x,y,10)){t={x,y};break}ang+=(k%2?1:-1)*(k+1)*.7}
+  if(!t)t=clampPt(p.x+Math.cos(ang)*D,p.y+Math.sin(ang)*D);
+  a.state='avoid';a.threat=p;a.safe=F.R;a.tx=t.x;a.ty=t.y;a.cool=T+8;a.lineUntil=T+3}
+function alertHerd(q,p){let n=0;for(const m of A){if(m===q||m.sp!==q.sp||!alive(m)||m.state==='flee'||(m.male&&m.sp==='baboon'&&p.sp==='leopard'))continue;if(dist(m,p)<100&&n<20){startAvoid(m,p);n++}}}
+function goReturn(a){const h=a.herd;let t;if(h&&okFor(a.sp,h.cx,h.cy))t=nearSpot(a.sp,h.cx,h.cy,h.r,h.home)||{x:h.cx,y:h.cy};else t=nearestHab(a.x,a.y,null,a.sp);a.tx=t.x;a.ty=t.y;a.state='return'}
+function grazeTarget(a){const h=a.herd,t=nearSpot(a.sp,h.cx,h.cy,h.r,h.home)||nearSpot(a.sp,a.x,a.y,30,h.home);if(t){a.tx=t.x;a.ty=t.y}else{a.tx=a.x;a.ty=a.y}}
+function updHerb(a,dt){const S=SP[a.sp];
+  if(a.state==='flee'){const p=a.chaser;
+    if(!alive(p)||p.state!=='sprint'||p.prey!==a){if(alive(p))startAvoid(a,p);else{a.state='calm';a.wait=1}a.chaser=null;return}
+    a.react-=dt;a.jit+=rnd(-.5,.5)*dt;const ang=Math.atan2(a.y-p.y,a.x-p.x)+a.jit,sp=V.flee*(S.fl||1)*(a.react>0?.3:1);
+    let dx=Math.cos(ang),dy=Math.sin(ang);const nx=a.x+dx*sp*dt,ny=a.y+dy*sp*dt;if(nx<10||nx>W-10)dx=-dx;if(ny<10||ny>W-10)dy=-dy;
+    a.x+=dx*sp*dt;a.y+=dy*sp*dt;a.hx=dx;a.hy=dy;a.v=sp;a.lineUntil=T+1;return}
+  if(a.state==='avoid'){const p=a.threat;if(moveTo(a,a.tx,a.ty,V.avoid*(S.fl||1),dt)<2){
+      if(alive(p)&&p.state!=='stalk'&&p.state!=='assemble'&&dist(a,p)<a.safe)startAvoid(a,p);else{a.state='calm';a.wait=rnd(.5,2);a.threat=null;a.v=0}}return}
+  if(a.state==='calm'){a.v=0;a.wait-=dt;if(a.wait<=0)goReturn(a);return}
+  if(a.state==='charge'){if(moveTo(a,a.tx,a.ty,13,dt)<4||T>a.cu)goReturn(a);return}
+  if(a.state==='return'){if(moveTo(a,a.tx,a.ty,V.walk,dt)<3){a.state='graze';a.wait=rnd(.5,3);grazeTarget(a)}return}
+  // 非习性时段休息（受惊、被追击仍照常反应）
+  if(!a.herd.act){a.state='rest';a.v=0;return}
+  if(a.state==='rest'){a.state='graze';a.wait=rnd(0,4)}
+  // 采食
+  if(a.wait>0){a.wait-=dt;a.v=0;return}
+  const h=a.herd;if(Math.hypot(h.cx-a.x,h.cy-a.y)>h.r*2.3+25){goReturn(a);return}
+  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),sp=V.graze;
+  if(d<1.5){a.wait=rnd(1,6);a.v=0;grazeTarget(a);return}
+  const nh=habAt(a.x+dx/d*Math.min(d,6),a.y+dy/d*Math.min(d,6));
+  if((nh===RIVER&&a.sp!=='hippo')||(S.strict&&!S.hab.includes(nh))){a.wait=.3;grazeTarget(a);return}
+  moveTo(a,a.tx,a.ty,sp,dt)}
+function updHerd(h,dt){h.m=h.m.filter(m=>!m.gone&&!m.dead);const n=h.m.length;if(!n){h.gone=true;return}
+  h.act=dielActive(h.sp,h.id);
+  let al=0,mx=0,my=0;for(const m of h.m){mx+=m.x;my+=m.y;if(m.state==='avoid'||m.state==='flee'||m.state==='calm')al++}
+  if(!h.home&&al>n*.4){const k=Math.min(1,dt*.6);h.cx+=(mx/n-h.cx)*k;h.cy+=(my/n-h.cy)*k;h.disp=true;h.wait=3;return}
+  if(h.disp){h.disp=false;if(!okFor(h.sp,h.cx,h.cy)){const s=nearestHab(h.cx,h.cy,null,h.sp);h.cx=s.x;h.cy=s.y}h.tx=h.cx;h.ty=h.cy}
+  if(!h.act)return;
+  if(h.wait>0){h.wait-=dt;return}
+  const dx=h.tx-h.cx,dy=h.ty-h.cy,d=Math.hypot(dx,dy);
+  if(d<3){h.wait=rnd(5,25);const s=nearSpot(h.sp,h.cx,h.cy,rnd(80,260),h.home);if(s){h.tx=s.x;h.ty=s.y}if(h.v>3)h.v=rnd(1.2,2.4);return}
+  const st=Math.min(d,h.v*dt),nx=h.cx+dx/d*st,ny=h.cy+dy/d*st,nh=habAt(nx,ny);
+  if(h.v<=3&&((nh===RIVER&&h.sp!=='hippo')||(SP[h.sp].strict&&!SP[h.sp].hab.includes(nh)))){h.tx=h.cx;h.ty=h.cy;return}
+  h.cx=nx;h.cy=ny}
+
+/* ---------- 惊扰扫描 ---------- */
+function scanThreats(){
+  for(const p of A){const F=FEAR[p.sp];if(!F||!alive(p)||p.cub||p.state==='stalk'||p.state==='assemble')continue;const by={};
+    for(const a of A){if(!F.s.has(a.sp)||!alive(a)||a.state==='flee'||a.state==='avoid'||T<a.cool||(a.male&&a.sp==='baboon'&&p.sp==='leopard'))continue;const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<F.R)(by[a.sp]=by[a.sp]||[]).push([d,a])}
+    for(const sp in by){const l=by[sp].sort((x,y)=>x[0]-y[0]).slice(0,20);for(const e of l)startAvoid(e[1],p);
+      ev(()=>t(SP[p.sp].zh+'靠近，'+(l.length>1?(SP[sp].gz||SP[sp].zh):SP[sp].zh)+'回避',(l.length>1?SP[sp].gen||SP[sp].en:SP[sp].en)+(l.length>1?' move':' moves')+' away from '+art(p.sp)),'av'+p.id+sp,30,1)}}
+  const bab=A.filter(a=>a.sp==='baboon'&&alive(a));
+  if(bab.length)for(const a of A){if(a.sp!=='vervet'||!alive(a)||a.state==='flee'||a.state==='avoid'||T<a.cool)continue;
+    let nb=null,nd=80;for(const b of bab){const d=dist(a,b);if(d<nd){nd=d;nb=b}}if(!nb)continue;
+    const hm=a.herd.home;let t=null;for(let k=0;k<16;k++){const s=nearSpot('vervet',hm.x,hm.y,hm.r,hm);if(s&&Math.hypot(s.x-nb.x,s.y-nb.y)>115){t=s;break}}
+    if(t){a.state='avoid';a.threat=nb;a.safe=100;a.tx=t.x;a.ty=t.y;a.cool=T+8;a.lineUntil=T+3}else startAvoid(a,nb);
+    ev(()=>t('绿猴绕开狒狒群','Vervets steer clear of the baboon troop'),'vb',45,1)}
+}
+
+/* ---------- 捕猎 ---------- */
+function startHunt(members,prey,kind){const cf=HUNT[kind],h={id:UID++,kind,prey,m:members.slice(),phase:members.length>1?'assemble':'stalk',t0:T,det:1,start:rnd(cf.s0,cf.s1)};
+  for(const p of members){p.hunt=h;p.state=h.phase;p.sprinted=0;p.prey=null;p.waitKill=null}hunts.push(h);return h}
+function endHunt(h){if(h.done)return;h.done=true;for(const p of h.m)if(p.hunt===h){p.hunt=null;p.prey=null;if(p.state==='stalk'||p.state==='assemble'||p.state==='sprint'||p.state==='tired'){p.state='roam';p.wait=rnd(1,4);p.tx=p.x;p.ty=p.y;p.v=0}}}
+function ghost(h,ok){const q=h.prey,now=performance.now();for(const p of h.m)if(p.state==='sprint'||p.state==='tired')ghosts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,t:now,ok})}
+function predName(h){if(h.kind==='lion')return h.m.length>1?t('狮群','The pride'):(h.m[0]&&h.m[0].male?t('雄狮','A male lion'):t('母狮','A lioness'));return h.kind==='hyena'?t('斑鬣狗群','The hyena clan'):t(SP[h.kind].zh,'A '+low(h.kind))}
+function makeKill(h,q){ghost(h,true);q.dead=true;if(sel===q)sel=null;
+  const k={id:UID++,x:q.x,y:q.y,sp:q.sp,t0:T,until:T+(h.kind==='lion'?70:40),owner:h.kind,eaters:[]};
+  const eat=h.m.slice();for(const a of A)if(a.lead&&eat.includes(a.lead)&&alive(a)&&!eat.includes(a))eat.push(a);
+  ev(()=>t(predName(h)+'捕获'+SP[q.sp].zh,predName(h)+' kills '+art(q.sp)),'k'+k.id,0);
+  for(const p of eat){p.kill=k;p.fx=clamp(k.x+rnd(-8,8),6,W-6);p.fy=clamp(k.y+rnd(-8,8),6,W-6);k.eaters.push(p)}
+  for(const p of h.m){p.hunt=null;p.prey=null;p.state='feed'}h.done=true;kills.push(k)}
+function updHunt(h,dt){const q=h.prey,cf=HUNT[h.kind];h.m=h.m.filter(p=>alive(p)&&p.hunt===h);
+  if(!h.m.length||!alive(q)){endHunt(h);return}
+  if(h.phase!=='sprint'){
+    if(T-h.t0>50){endHunt(h);return}
+    let dmin=1e9,allNear=true;
+    h.m.forEach((p,i)=>{const d=dist(p,q);dmin=Math.min(dmin,d);
+      if(h.phase==='assemble'){p.state='assemble';if(d>95)allNear=false;if(d>75){const ux=(p.x-q.x)/d,uy=(p.y-q.y)/d;moveTo(p,q.x+ux*70,q.y+uy*70,d>120?V.trot:cf.stalk,dt)}else p.v=0}
+      else{p.state='stalk';const r=i?Math.min(11,h.start*.45):0,an=i*2.4;moveTo(p,q.x+Math.cos(an)*r,q.y+Math.sin(an)*r,d>130?V.trot:cf.stalk,dt)}});
+    if(h.phase==='assemble'){if(allNear||T-h.t0>16)h.phase='stalk';return}
+    h.det-=dt;if(h.det<=0){h.det=1;if(dmin<90&&dmin>h.start&&chance(.03)){ev(()=>t(SP[q.sp].zh+'察觉到潜行的'+predName(h)+'，捕猎中止','The '+low(q.sp)+' spots '+predName(h).toLowerCase()+' stalking it; hunt called off'),'det'+h.id,0);alertHerd(q,h.m[0]);startAvoid(q,h.m[0]);endHunt(h);return}}
+    if(dmin<=h.start){h.phase='sprint';h.ts=T;h.d0=dmin;const keep=[];
+      for(const p of h.m){if(dist(p,q)<=h.start+cf.join)keep.push(p);else{p.hunt=null;p.state='roam';p.wait=2;p.tx=p.x;p.ty=p.y}}
+      h.m=keep;for(const p of h.m){p.state='sprint';p.prey=q;p.sprinted=0}
+      h.nF=h.m.filter(p=>!p.male).length;h.male=h.m.some(p=>p.male);
+      q.state='flee';q.chaser=h.m[0];q.react=rnd(.15,.5);q.jit=rnd(-.4,.4);alertHerd(q,h.m[0]);
+      ev(()=>t(predName(h)+'冲刺追击'+SP[q.sp].zh,predName(h)+' sprints after the '+low(q.sp)),'sp'+h.id,0)}
+    return}
+  if(T-h.ts>9){ghost(h,false);ev(()=>t(predName(h)+'追击'+SP[q.sp].zh+'超时，放弃',predName(h)+' gives up the chase on the '+low(q.sp)),'f'+h.id,0);endHunt(h);return}
+  let act=0,hit=null,first=null;
+  for(const p of h.m){if(p.state!=='sprint')continue;const rem=cf.budget-p.sprinted;if(rem<=1e-6){p.state='tired';p.v=0;p.prey=null;continue}
+    const d=dist(p,q),st=Math.min(rem,cf.vs*dt,Math.max(0,d-1));if(d>1e-6){p.x+=(q.x-p.x)/d*st;p.y+=(q.y-p.y)/d*st;p.hx=(q.x-p.x)/d;p.hy=(q.y-p.y)/d;p.v=cf.vs}
+    p.sprinted+=st;act++;if(!first)first=p;if(dist(p,q)<=2){hit=p;break}}
+  if(hit){let pr=cf.succ;
+    if(h.kind==='lion'){if(q.sp==='buffalo')pr=h.nF>=5?(h.male?.7:.35):0;else if(MALE_REQ.has(q.sp)&&(h.nF<6||!h.male))pr=0}
+    if(h.kind==='leopard'&&(q.sp==='baboon'||q.sp==='vervet'))pr=.5;
+    if(h.kind==='leopard'&&(q.sp==='bushbuck'||q.sp==='dikdik'||q.sp==='impala')&&h.d0<=5)pr=.35; // 5 米内启动
+    if(h.kind==='hyena'&&h.m.filter(p=>dist(p,q)<25).length<2)pr=0;
+    if(chance(pr))makeKill(h,q);else{ghost(h,false);ev(()=>t(SP[q.sp].zh+'挣脱了'+predName(h)+'的扑击','The '+low(q.sp)+' breaks free of '+predName(h).toLowerCase()),'f'+h.id,0);endHunt(h)}}
+  else if(!act){ghost(h,false);ev(()=>t(predName(h)+'冲刺距离耗尽，'+SP[q.sp].zh+'逃脱',predName(h)+' runs out of sprint; the '+low(q.sp)+' escapes'),'f'+h.id,0);endHunt(h)}
+  else q.chaser=first}
+function retreat(p,from,D){if(p.hunt)endHunt(p.hunt);p.kill=null;p.waitKill=null;const ang=Math.atan2(p.y-from.y,p.x-from.x)+rnd(-.4,.4),t=clampPt(p.x+Math.cos(ang)*D,p.y+Math.sin(ang)*D);p.tx=t.x;p.ty=t.y;p.state='retreat'}
+function atKill(p,act,dt){const k=p.kill;if(k.gone){p.kill=null;p.state='roam';p.wait=rnd(1,3);p.tx=p.x;p.ty=p.y;return false}
+  if(p.hunger!==undefined)p.hunger=Math.max(0,p.hunger-dt/25);
+  p.state=act?'feed':'guard';if(Math.hypot(p.fx-p.x,p.fy-p.y)>1.5)moveTo(p,p.fx,p.fy,V.walk,dt);else p.v=0;return true}
+function nearestOf(p,sps,R){let b=null,bd=R;for(const a of A){if(!alive(a)||!sps.includes(a.sp))continue;const d=dist(a,p);if(d<bd){bd=d;b=a}}return b}
+
+/* ---------- 狮子 ---------- */
+function tryLionHunt(p){const Wt=mig?LW_MIG:LW_DRY,cand={};
+  for(const a of A){if(!alive(a)||!Wt[a.sp])continue;const d=dist(a,p);if(d>270)continue;if(!cand[a.sp]||d<cand[a.sp].d)cand[a.sp]={a,d}}
+  const keys=Object.keys(cand);if(!keys.length)return false;const sp=wpick(keys,k=>Wt[k]),q=cand[sp].a;
+  const r=Math.random();let n=r<.51?1:r<.72?2:rint(3,6);if(BIG.has(sp))n=Math.max(n,rint(4,7));
+  const av=A.filter(l=>l.sp==='lion'&&alive(l)&&l!==p&&!l.mate&&!l.kill&&!l.hunt&&l.state!=='retreat'&&l.hunger>.25&&lionActiveFor(l)&&dist(l,q)<430).sort((a,b)=>dist(a,p)-dist(b,p));
+  const m=MALE_REQ.has(sp)?[p].concat(av.filter(l=>!l.male),av.filter(l=>l.male).slice(0,p.male?2:3)):[p].concat(av.slice(0,n-1));
+  for(const l of m)l.decided=true;startHunt(m,q,'lion');
+  ev(()=>t(m.length>=3?m.length+'只狮子集结，接近'+SP[sp].zh:m.length===2?'两只狮子合作接近'+SP[sp].zh:(p.male?'雄狮':'母狮')+'独自潜行接近'+SP[sp].zh,m.length>=3?m.length+' lions gather and close in on '+art(sp):m.length===2?'Two lions team up to stalk '+art(sp):(p.male?'A male lion':'A lioness')+' stalks '+art(sp)+' alone'),'lh',2);return true}
+function updLion(p,dt){const act=lionActiveFor(p);
+  if(p.kill&&atKill(p,act,dt))return;
+  const L=LD[p.grp]||p;
+  if(!act){
+    if(p.state==='rest'){p.v=0;return}
+    if(p!==L&&(L.state==='rest'||L.state==='toRest')){const r=L.state==='rest',tx=(r?L.x:L.tx)+p.ox,ty=(r?L.y:L.ty)+p.oy;if(r&&Math.hypot(tx-p.x,ty-p.y)<4){p.state='rest';p.v=0}else{p.state='toRest';moveTo(p,tx,ty,V.walk,dt)}return}
+    if(p.state!=='toRest'){const h=habAt(p.x,p.y);if(h===BUSH||h===WOOD){p.state='rest';p.v=0;return}const s=nearestHab(p.x,p.y,[BUSH,WOOD]);p.tx=s.x;p.ty=s.y;p.state='toRest'}
+    if(moveTo(p,p.tx,p.ty,V.walk,dt)<3){p.state='rest';p.v=0}return}
+  if(p.state==='rest'||p.state==='toRest'||p.state==='guard'||p.state==='feed'){p.wait=rnd(0,3);p.tx=p.x;p.ty=p.y}
+  p.state=p.mate?'mate':'roam';
+  // 饿着的狮子会加入 150 米内同类的进食现场
+  if(p.hunger>.3){const k=kills.find(k=>k.owner==='lion'&&!k.gone&&Math.hypot(k.x-p.x,k.y-p.y)<150);if(k){p.kill=k;k.eaters.push(p);p.fx=clamp(k.x+rnd(-8,8),6,W-6);p.fy=clamp(k.y+rnd(-8,8),6,W-6);p.state='feed';return}}
+  if(p!==L){if(L.hunt){p.v=0;return}const tx=L.x+p.ox,ty=L.y+p.oy;if(Math.hypot(tx-p.x,ty-p.y)>6)moveTo(p,tx,ty,V.walk,dt);else p.v=0;return}
+  if(!p.decided){p.decided=true;if(!p.mate&&p.hunger>.25&&chance(.25+.7*p.hunger)&&tryLionHunt(p))return}
+  if((T<lionForce?lionForce-T:lionW()*hmult(p)-((T+lionPhase)%120))<7){if(!p.cover){p.cover=1;const h=habAt(p.x,p.y),s=(h===BUSH||h===WOOD)?p:nearestHab(p.x,p.y,[BUSH,WOOD]);p.tx=s.x;p.ty=s.y}
+    if(moveTo(p,p.tx,p.ty,V.walk,dt)<3)p.v=0;return}
+  if(p.wait>0){p.wait-=dt;p.v=0;return}
+  if(moveTo(p,p.tx,p.ty,V.walk*(p.mate?.5:1),dt)<3){p.wait=rnd(1,5);const s=landNear(p.x,p.y,p.mate?50:190);if(s){p.tx=s.x;p.ty=s.y}}}
+
+/* ---------- 花豹 ---------- */
+function tryLeoHunt(p){const Wt={baboon:3,vervet:3,impala:1,dikdik:1,bushbuck:1,warthog:1},cand={};
+  for(const a of A){if(!alive(a)||!Wt[a.sp]||(a.sp==='baboon'&&a.male))continue;const d=dist(a,p);if(d>260)continue;if(!cand[a.sp]||d<cand[a.sp].d)cand[a.sp]={a,d}}
+  const keys=Object.keys(cand);if(!keys.length)return false;const sp=wpick(keys,k=>Wt[k]);startHunt([p],cand[sp].a,'leopard');ev(()=>t('花豹潜行接近'+SP[sp].zh,'A leopard stalks '+art(sp)),'leh',2);return true}
+function updLeo(p,dt){const act=leoActive();
+  if(p.kill&&atKill(p,act,dt))return;
+  if(!act){if(p.state==='rest'&&habAt(p.x,p.y)===WOOD){p.v=0;return}
+    if(p.state!=='toRest'){if(habAt(p.x,p.y)===WOOD){p.state='rest';p.v=0;return}const s=nearestHab(p.x,p.y,[WOOD]);p.tx=s.x;p.ty=s.y;p.state='toRest'}
+    if(moveTo(p,p.tx,p.ty,V.walk,dt)<3){p.state='rest';p.v=0}return}
+  if(p.state!=='roam'&&p.state!=='mate'){p.wait=0;p.tx=p.x;p.ty=p.y;p.nextHunt=T+rnd(5,30)}
+  p.state=p.mate?'mate':'roam';
+  if(!p.mate&&p.hunger>.25&&T>p.nextHunt){p.nextHunt=T+rnd(30,70)*(1.5-p.hunger);if(tryLeoHunt(p))return}
+  if(p.wait>0){p.wait-=dt;p.v=0;return}
+  if(moveTo(p,p.tx,p.ty,V.walk*.8,dt)<3){p.wait=rnd(2,8);const s=nearSpot('leopard',p.x,p.y,200)||nearestHab(p.x,p.y,[WOOD]);p.tx=s.x;p.ty=s.y}}
+
+/* ---------- 猎豹 ---------- */
+function tryCheHunt(p){const q=nearestOf(p,['tommy','grant','impala'],240);if(!q)return false;
+  const m=[p].concat(A.filter(a=>a.lead===p&&!a.cub&&alive(a)));startHunt(m,q,'cheetah');ev(()=>t((m.length>1?'猎豹联盟':'猎豹')+'接近'+SP[q.sp].zh,(m.length>1?'The cheetah coalition':'A cheetah')+' approaches '+art(q.sp)),'chh',2);return true}
+function updChe(p,dt){const act=cheActive();
+  if(p.kill&&atKill(p,act,dt))return;
+  if(T>p.until&&!isNight()){leaveTo(A.filter(a=>a===p||a.lead===p));ev(()=>t('猎豹离开观察窗口','Cheetahs leave the window'),'cho',5,1);return}
+  if(!act){p.state='rest';p.v=0;p.decided=false;return}
+  if(p.state!=='roam'&&p.state!=='mate'){p.wait=0;p.tx=p.x;p.ty=p.y}
+  p.state=p.mate?'mate':'roam';
+  if(!p.decided){p.decided=true;if(!p.mate&&p.hunger>.25&&chance(.2+.75*p.hunger)&&tryCheHunt(p))return}
+  if(p.wait>0){p.wait-=dt;p.v=0;return}
+  if(moveTo(p,p.tx,p.ty,V.walk,dt)<3){p.wait=rnd(1,4);let s=null;const q=nearestOf(p,['tommy','grant','impala'],900);
+    if(q){const d=dist(p,q);if(d>190)s={x:q.x+(p.x-q.x)/d*150,y:q.y+(p.y-q.y)/d*150}}
+    s=s||nearSpot('cheetah',p.x,p.y,160)||landNear(p.x,p.y,120);if(s){p.tx=s.x;p.ty=s.y}}}
+
+/* ---------- 跟随者（幼崽、联盟成员、配偶、胡狼配对） ---------- */
+function updFollower(a,dt){const L=a.lead;
+  if(!alive(L)||L.state==='leave'){leaveTo([a]);return}
+  if(a.leaveAt&&T>a.leaveAt&&!a.kill&&!L.hunt){L.mate=0;L.mode='solo';leaveTo([a]);ev(()=>t(a.cub?'花豹幼崽离开母兽':'花豹交配对分开，恢复独居',a.cub?'A leopard cub leaves its mother':'The leopard pair splits up; back to solitary life'),'lv'+a.id,0,1);return}
+  if(a.kill&&(a.kill.gone||L.kill!==a.kill))a.kill=null;
+  if(a.kill){if(Math.hypot(a.fx-a.x,a.fy-a.y)>1.5)moveTo(a,a.fx,a.fy,V.walk,dt);else a.v=0;return}
+  if(a.cub&&L.hunt){a.v=0;return}
+  const tx=L.x+a.ox*.7,ty=L.y+a.oy*.7;if(Math.hypot(tx-a.x,ty-a.y)>4)moveTo(a,tx,ty,Math.max(V.walk,L.v||0)*1.05,dt);else a.v=0}
+function st(a){if(a.lead&&SP[a.sp].pred&&a.sp!=='lion'&&a.state==='follow'&&alive(a.lead)){if(a.kill)return a.lead.state==='guard'?'guard':'feed';const s=a.lead.state;return s==='enter'?'roam':(a.cub&&a.lead.hunt)?'wait':s}return a.state}
+
+/* ---------- 斑鬣狗 ---------- */
+// 斑鬣狗数量 0—30 只：发现狮子捕猎大型食物（水牛、河马、大象）时大量聚集，食物越大来得越多
+const BIGFOOD={buffalo:[10,18],hippo:[15,25],elephant:[20,30]};
+function callClan(obs,sp){const r=BIGFOOD[sp],cur=A.filter(a=>a.sp==='hyena'&&alive(a)).length+pending.length,n=Math.min(30,rint(r[0],r[1]))-cur;if(n<=0)return 0;
+  for(let i=0;i<n;i++)pending.push({at:T+1+i*.8,fn:()=>spawnSupport(obs)});hyCall=T+35;hyUntil=Math.max(hyUntil,T+120);return n}
+function thinkHyenas(){
+  const any=A.some(a=>a.sp==='hyena');
+  if(!any){const bk=kills.find(k=>k.owner==='lion'&&BIGFOOD[k.sp]&&!k.lure);if(bk&&hyActive()){bk.lure=1;if(chance(.7))hyNext=T+rnd(3,12)}}
+  if(!any){if(hyNext===Infinity)hyNext=T+rnd(20,50);else if(T>hyNext&&hyActive())spawnHyenas(false);return}
+  const H=A.filter(a=>a.sp==='hyena'&&alive(a)&&a.state!=='leave');if(!H.length)return;
+  const busy=H.some(a=>a.kill||a.hunt||a.waitKill||a.support),act=hyActive();
+  if(!busy&&H.length>8&&T>hyCall){leaveTo(H.slice(8));ev(()=>t('大型食物吃完，多数斑鬣狗散去','The big carcass is gone; most hyenas disperse'),'hyShrink',5,1);return}
+  if(!act&&!busy){hyMove=0;for(const a of H)if(a.state!=='retreat'){a.state='rest';a.tx=a.x;a.ty=a.y}return}
+  if(T>hyUntil&&!busy){leaveTo(H);hyNext=Infinity;ev(()=>t('斑鬣狗离开观察窗口','Hyenas leave the window'),'hyOut',5,1);return}
+  let cx=0,cy=0;for(const a of H){cx+=a.x;cy+=a.y}cx/=H.length;cy/=H.length;
+  const fk=kills.find(k=>k.owner==='hyena'&&!k.gone);
+  if(fk){for(const a of H)if(!a.kill&&!a.hunt&&a.state!=='retreat'){a.kill=fk;fk.eaters.push(a);a.state='feed';a.waitKill=null;a.support=null;a.fx=fk.x+rnd(-9,9);a.fy=fk.y+rnd(-9,9)}return}
+  if(H.some(a=>a.hunt))return;
+  let lk=null,ld=1300;for(const k of kills)if(k.owner==='lion'&&!k.gone){const d=Math.hypot(k.x-cx,k.y-cy);if(d<ld){ld=d;lk=k}}
+  if(lk){if(BIGFOOD[lk.sp]&&!lk.bigCall){lk.bigCall=1;const n=callClan(H[0],lk.sp);if(n)ev(()=>t('斑鬣狗发现狮子捕获'+SP[lk.sp].zh+'，召集 '+n+' 只同伴','Hyenas find lions on '+art(lk.sp)+' kill and summon '+n+' more'),'bigc'+lk.id,0)}
+    let near=0;for(const a of H){if(a.state==='retreat')continue;a.state='wait';
+      if(a.waitKill!==lk){a.waitKill=lk;const ang=Math.atan2(a.y-lk.y,a.x-lk.x)+rnd(-.5,.5),D=rnd(65,100),t=clampPt(lk.x+Math.cos(ang)*D,lk.y+Math.sin(ang)*D);a.tx=t.x;a.ty=t.y}
+      if(Math.hypot(a.x-lk.x,a.y-lk.y)<180)near++}
+    if(near===H.length&&near>(lk.chk||0)){lk.chk=near;const g=lk.eaters,male=g.some(l=>l.male);
+      if((!male&&g.length===1&&near>=5)||(male&&near>=20)){
+        if(chance(.45)){for(const l of g){l.kill=null;retreat(l,{x:cx,y:cy},170);fx.push({type:'conflict',a:H[0],b:l,until:T+5})}
+          lk.owner='hyena';lk.until=T+40;lk.eaters=[];for(const a of H){a.waitKill=null;a.kill=lk;lk.eaters.push(a);a.state='feed';a.fx=lk.x+rnd(-9,9);a.fy=lk.y+rnd(-9,9)}
+          ev(()=>t(near+'只斑鬣狗夺下'+(male?'雄狮':'母狮')+'的猎物',near+' hyenas steal the kill from the '+(male?'male lion':'lioness')),'st'+lk.id,0)}
+        else ev(()=>t('斑鬣狗争食失败，继续候食','Hyenas fail to take the kill and keep waiting'),'sf'+lk.id,0)}
+      else ev(()=>t(male?'雄狮在场，斑鬣狗需至少 20 只才可能抢食':g.length>1?'多只母狮守食，斑鬣狗继续候食':'斑鬣狗不足 5 只，继续候食',male?'A male lion is present; hyenas need at least 20 to steal':g.length>1?'Several lionesses guard the kill; hyenas keep waiting':'Fewer than 5 hyenas; they keep waiting'),'sw'+lk.id,60,1)}
+    return}
+  for(const a of H)if(a.waitKill){a.waitKill=null;if(a.state==='wait')a.state='roam'}
+  if(!act)return;
+  const lh=hunts.find(h=>h.kind==='lion'&&!h.done);
+  if(lh){const q=lh.prey,obs=H.find(a=>Math.hypot(a.x-q.x,a.y-q.y)<450);
+    if(obs){if(BIGFOOD[q.sp]&&!lh.bigCall){lh.bigCall=1;lh.callChk=true;const n=callClan(obs,q.sp);if(n)ev(()=>t('斑鬣狗发现狮子围猎'+SP[q.sp].zh+'，召集 '+n+' 只同伴','Hyenas see lions hunting '+art(q.sp)+' and summon '+n+' more'),'bigh'+lh.id,0)}
+      if(!lh.callChk&&H.length<=3){lh.callChk=true;if(chance(.7)){const n=rint(3,7);for(let i=0;i<n;i++)pending.push({at:T+1+i*1.2,fn:()=>spawnSupport(obs)});hyCall=T+35;ev(()=>t('斑鬣狗发现狮子捕猎，呼唤 '+n+' 只同伴支援','Hyenas see a lion hunt and call '+n+' clan members'),'call',0)}}
+      for(const a of H){if(a.state==='retreat'||a.support)continue;const d=Math.hypot(a.x-q.x,a.y-q.y)||1,t=clampPt(q.x+(a.x-q.x)/d*150,q.y+(a.y-q.y)/d*150);a.tx=t.x;a.ty=t.y;a.state='follow'}return}}
+  if(T>hyOpp){hyOpp=T+rnd(15,30);const M=H.filter(a=>a.state!=='retreat'&&!a.support);
+    if(T>hyCall&&M.length>=2&&chance(.3)){const q=nearestOf({x:cx,y:cy},['zebra','wildebeest','tommy','impala','warthog'],320);
+      if(q){startHunt(M.slice(0,8),q,'hyena');ev(()=>t('斑鬣狗集群追猎'+SP[q.sp].zh,'The hyena clan chases '+art(q.sp)),'hyh',2);return}}}
+  if(T>hyMove){hyMove=T+rnd(6,14);let L=null,d0=1e9;for(const l of A)if(l.sp==='lion'&&alive(l)){const d=Math.hypot(l.x-cx,l.y-cy);if(d<d0){d0=d;L=l}}
+    let base,fol=false;if(L&&d0>200){base=clampPt(L.x+(cx-L.x)/d0*150,L.y+(cy-L.y)/d0*150);fol=true}else base=landNear(cx,cy,160)||{x:cx,y:cy};
+    for(const a of H)if(a.state!=='retreat'&&!a.support){a.tx=clamp(base.x+a.ox,8,W-8);a.ty=clamp(base.y+a.oy,8,W-8);a.state=fol?'follow':'roam'}}
+}
+function updHyena(a,dt){
+  if(a.kill){if(a.kill.gone){a.kill=null;a.state='roam';a.tx=a.x;a.ty=a.y}else{a.state='feed';if(Math.hypot(a.fx-a.x,a.fy-a.y)>1.5)moveTo(a,a.fx,a.fy,V.walk,dt);else a.v=0;return}}
+  if(a.support){const c=a.support;if(!alive(c)||T>a.supUntil||dist(a,c)<110)a.support=null;else{a.state='follow';moveTo(a,c.x,c.y,V.trot,dt);return}}
+  if(a.waitKill&&a.waitKill.gone){a.waitKill=null;a.state='roam'}
+  if(Math.hypot(a.tx-a.x,a.ty-a.y)>3)moveTo(a,a.tx,a.ty,a.state==='roam'?V.walk:V.trot,dt);else a.v=0}
+
+/* ---------- 黑背胡狼 ---------- */
+function updJackal(p,dt){const hm=p.home;
+  if(!dielActive('jackal',100+p.pair)){p.state='rest';p.v=0;p.waitKill=null;p.tx=p.x;p.ty=p.y;return}
+  p.think-=dt;
+  if(p.think<=0){p.think=1;let done=false;
+    const k=kills.find(k=>k.owner==='lion'&&!k.gone&&Math.hypot(k.x-hm.x,k.y-hm.y)<hm.r+60);
+    if(k){const ang=Math.atan2(hm.y-k.y,hm.x-k.x),wx=k.x+Math.cos(ang)*90,wy=k.y+Math.sin(ang)*90;if(Math.hypot(wx-hm.x,wy-hm.y)<=hm.r&&inMap(wx,wy,8)){p.waitKill=k;p.state='wait';p.tx=wx;p.ty=wy;done=true}}
+    if(!done){p.waitKill=null;let L=null,d0=1e9;for(const l of A)if(l.sp==='lion'&&alive(l)&&Math.hypot(l.x-hm.x,l.y-hm.y)<hm.r+40){const d=dist(l,p);if(d<d0){d0=d;L=l}}
+      if(L){const d=Math.hypot(hm.x-L.x,hm.y-L.y)||1,fx2=L.x+(hm.x-L.x)/d*75,fy2=L.y+(hm.y-L.y)/d*75;if(Math.hypot(fx2-hm.x,fy2-hm.y)<=hm.r&&inMap(fx2,fy2,8)){p.state='follow';p.tx=fx2;p.ty=fy2;done=true}}}
+    if(!done){if(p.state!=='roam'||(Math.hypot(p.tx-p.x,p.ty-p.y)<4&&chance(.4))){p.state='roam';const s=landNear(hm.x,hm.y,hm.r);if(s){p.tx=s.x;p.ty=s.y}}}}
+  if(Math.hypot(p.tx-p.x,p.ty-p.y)>3)moveTo(p,p.tx,p.ty,p.state==='roam'?V.walk*.8:V.trot,dt);else p.v=0}
+
+/* ---------- 慢速检查：驱赶、冲突、访客、补充 ---------- */
+function slowThink(){
+  for(const p of pending)if(T>=p.at){p.done=1;p.fn()}pending=pending.filter(p=>!p.done);
+  const lions=A.filter(a=>a.sp==='lion'&&alive(a));
+  // 大象驱赶狮子
+  for(const a of A){if(a.sp!=='elephant'||!alive(a)||a.state==='charge'||T<(a.herd.dc||0))continue;let L=null,ld=120;
+    for(const l of lions)if(l.state!=='retreat'){const d=dist(a,l);if(d<ld){ld=d;L=l}}
+    if(L){a.herd.dc=T+12;a.state='charge';a.cu=T+3;a.tx=L.x;a.ty=L.y;for(const l of lions)if(dist(l,a)<135){retreat(l,a,180+rnd(0,25));fx.push({type:'drive',a,b:l,until:T+5})}ev(()=>t('大象驱赶狮子，狮子退避','Elephants chase off lions; the lions retreat'),'el',5)}}
+  // 雄狒狒驱赶花豹（看得见的花豹：潜行中的除外）
+  for(const a of A){if(a.sp!=='baboon'||!a.male||!alive(a)||a.state==='charge'||T<(a.herd.dc||0))continue;
+    const L=A.find(l=>l.sp==='leopard'&&alive(l)&&!l.lead&&l.state!=='retreat'&&l.state!=='stalk'&&l.state!=='leave'&&dist(a,l)<50);
+    if(L){a.herd.dc=T+12;for(const m of a.herd.m)if(m.male&&alive(m)&&dist(m,L)<90){m.state='charge';m.cu=T+3;m.tx=L.x;m.ty=L.y}
+      retreat(L,a,150);fx.push({type:'drive',a,b:L,until:T+5});ev(()=>t('雄狒狒驱赶花豹，花豹退避','Male baboons drive off a leopard; it retreats'),'bl',5)}}
+  // 食肉动物之间的驱逐
+  for(const c of A){if(!alive(c)||(c.sp!=='cheetah'&&c.sp!=='leopard')||c.lead||c.state==='retreat'||c.state==='leave'||c.state==='enter'||T<(c.cc||0))continue;
+    if(c.sp==='leopard'&&c.state==='rest')continue;const R=c.sp==='cheetah'?110:70;
+    const l=lions.find(l=>dist(l,c)<R);let hy=null;
+    if(!l){const hs=A.filter(h=>h.sp==='hyena'&&alive(h)&&dist(h,c)<80);if((c.sp==='cheetah'&&hs.length>=2)||(c.kill&&hs.length>=3))hy=hs}
+    if(l||hy){const k=c.kill;c.cc=T+20;const from=l||hy[0];retreat(c,from,c.sp==='cheetah'?220:150);fx.push({type:'conflict',a:from,b:c,until:T+5});
+      if(k&&!k.gone&&hy){k.owner='hyena';k.until=T+30;k.eaters=hy.slice();for(const h of hy){h.kill=k;h.state='feed';h.waitKill=null;h.fx=k.x+rnd(-8,8);h.fy=k.y+rnd(-8,8)}}
+      ev(()=>t((l?'狮子':'斑鬣狗群')+'逼近，'+SP[c.sp].zh+'退避'+(k&&hy?'并丢失猎物':''),(l?'Lions':'Hyenas')+' close in; the '+low(c.sp)+' retreats'+(k&&hy?' and loses its kill':'')),'cf'+c.id,10)}}
+  // 胡狼领地驱逐
+  const J=A.filter(a=>a.sp==='jackal'&&alive(a)&&!a.lead);
+  for(let i=0;i<J.length;i++)for(let j=i+1;j<J.length;j++){const a=J[i],b=J[j];if(T<a.jc||T<b.jc||a.state==='rest'||b.state==='rest'||dist(a,b)>=75)continue;
+    const ia=Math.hypot(a.x-b.home.x,a.y-b.home.y)<b.home.r,ib=Math.hypot(b.x-a.home.x,b.y-a.home.y)<a.home.r;if(!ia&&!ib)continue;
+    const da=Math.hypot(a.x-a.home.x,a.y-a.home.y),db=Math.hypot(b.x-b.home.x,b.y-b.home.y),def=da<=db?a:b,intr=def===a?b:a;a.jc=b.jc=T+30;
+    const d=Math.hypot(intr.home.x-intr.x,intr.home.y-intr.y)||1,D=Math.min(d,220);intr.state='retreat';intr.waitKill=null;intr.tx=intr.x+(intr.home.x-intr.x)/d*D;intr.ty=intr.y+(intr.home.y-intr.y)/d*D;
+    fx.push({type:'conflict',a:def,b:intr,until:T+5});ev(()=>t('黑背胡狼领地冲突，入侵的一对被驱逐','Jackal territory clash; the intruding pair is driven out'),'jk',5)}
+  // 访客
+  if(!A.some(a=>a.sp==='cheetah')){if(cheNext===Infinity)cheNext=T+rnd(60,200);else if(T>cheNext&&!isNight()){spawnCheetah(null,false);cheNext=Infinity}}
+  thinkHyenas();
+  // 灵长类窗口补充
+  for(const h of herds){if(!h.home)continue;const n=h.m.filter(alive).length;if(n<h.initN){if(!h.nextAdd)h.nextAdd=T+rnd(15,40);else if(T>h.nextAdd){h.nextAdd=0;const s=nearSpot(h.sp,h.cx,h.cy,h.r,h.home)||{x:h.cx,y:h.cy};h.m.push(mk(h.sp,s.x,s.y,{herd:h}))}}}
+  fx=fx.filter(f=>T<f.until&&alive(f.a)&&alive(f.b));
+}
+function updKills(){for(const k of kills){k.eaters=k.eaters.filter(p=>alive(p)&&p.kill===k);
+    if(!k.eaters.length){k.gone=true;continue}
+    if(T>k.until){if(!k.ext&&k.owner==='lion'&&!lionActive()){k.ext=true;k.until=T+25;continue}
+      for(const p of k.eaters){p.kill=null;if(!p.lead||p.sp==='lion'){p.state='roam';p.wait=rnd(1,3);p.tx=p.x;p.ty=p.y}}
+      const w=A.filter(a=>alive(a)&&a.sp==='hyena'&&a.waitKill===k);
+      if(k.owner==='lion'&&w.length&&!k.left){k.left=true;k.owner='hyena';k.until=T+20;k.eaters=w;for(const a of w){a.waitKill=null;a.kill=k;a.state='feed';a.fx=k.x+rnd(-8,8);a.fy=k.y+rnd(-8,8)}ev(()=>t('狮子离开，斑鬣狗接手残骸','Lions leave; hyenas take over the carcass'),'lf'+k.id,0,1);continue}
+      k.gone=true}}
+  kills=kills.filter(k=>!k.gone)}
+
+/* ===================== 主步进（dt：模拟分钟） ===================== */
+const UPD={lion:updLion,leopard:updLeo,cheetah:updChe,hyena:updHyena,jackal:updJackal};
+function step(dt){T+=dt;
+  const lc=Math.floor((T+lionPhase)/120);if(lc!==wasLA){wasLA=lc;for(const a of A)if(a.sp==='lion'&&!a.hunt){a.decided=false;a.cover=0}}
+  accFast+=dt;if(accFast>=.25){accFast=0;scanThreats()}
+  accSlow+=dt;if(accSlow>=1){accSlow=0;slowThink()}
+  LD={};for(const a of A)if(a.sp==='lion'&&alive(a)){const c=LD[a.grp];if(!c||a.hunger>c.hunger+.02)LD[a.grp]=a} // 每组由最饿的一只带头
+  for(const h of herds)updHerd(h,dt);herds=herds.filter(h=>!h.gone);
+  for(const h of hunts)if(!h.done)updHunt(h,dt);hunts=hunts.filter(h=>!h.done);
+  for(const a of A){if(a.dead||a.fade===0)continue;
+    if(a.hunger!==undefined&&!a.kill)a.hunger=Math.min(1,a.hunger+dt/HUNGER_T[a.sp]);
+    if(!SP[a.sp].pred)updHerb(a,dt);
+    else if(a.state==='leave'){if(moveTo(a,a.tx,a.ty,V.trot,dt)<4)a.fade=0}
+    else if(a.state==='enter'){if(moveTo(a,a.tx,a.ty,V.walk,dt)<5){a.state='roam';a.wait=0}}
+    else if(a.state==='retreat'){if(moveTo(a,a.tx,a.ty,V.avoid,dt)<3){a.state='roam';a.wait=rnd(1,4);a.tx=a.x;a.ty=a.y}}
+    else if(a.hunt&&a.sp==='lion'){if(!lionActiveFor(a)&&a.hunt.phase!=='sprint'){const h=a.hunt;a.hunt=null;a.prey=null;a.state='roam';a.wait=1;a.tx=a.x;a.ty=a.y;if(!h.m.some(p=>p!==a&&p.hunt===h))ev(()=>t(predName(h)+'进入休息时段，停止捕猎',predName(h)+' enters a rest period and stops hunting'),'rs'+h.id,0,1)}}
+    else if(a.hunt){if((a.sp==='leopard'&&!leoActive())||(a.sp==='cheetah'&&!cheActive())||(a.sp==='hyena'&&!hyActive())){const h=a.hunt;if(h.phase==='sprint')ghost(h,false);ev(()=>t(predName(h)+'进入休息时段，停止捕猎',predName(h)+' enters a rest period and stops hunting'),'rs'+h.id,0,1);endHunt(h)}}
+    else if(a.lead&&a.sp!=='lion')updFollower(a,dt);
+    else UPD[a.sp](a,dt);
+    a.x=clamp(a.x,4,W-4);a.y=clamp(a.y,4,W-4)}
+  updKills();
+  A=A.filter(a=>{if(a.dead||(a.fade===0&&a.alpha<=0)){a.gone=true;return false}return true});
+  if(sel&&sel.gone)sel=null}
+function fadeStep(rdt){const k=rdt/4;for(const a of A){if(a.fade===1){if(a.alpha<1)a.alpha=Math.min(1,a.alpha+k)}else a.alpha=Math.max(0,a.alpha-k)}}
+
+/* ===================== 绘制 ===================== */
+const cv=$('cv'),ctx=cv.getContext('2d'),mapEl=$('map');
+let size=600,dpr=1,K=.2,Z=1,C={},tc=document.createElement('canvas'),flowPath=null;
+function hex(h){h=h.trim();if(h.length===4)h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
+function readTheme(){const s=getComputedStyle(document.documentElement),g=n=>s.getPropertyValue(n).trim();
+  C={ink:g('--ink'),ink2:g('--ink-2'),halo:g('--halo'),accent:g('--accent'),amber:g('--amber'),grass:hex(g('--grass')),bush:hex(g('--bush')),wood:hex(g('--wood')),tree:g('--tree'),shrub:g('--shrub'),
+    water:g('--water'),bank:g('--bank'),glyph:g('--glyph'),night:hex(g('--night')),nightMax:parseFloat(g('--night-max'))||.4,soft:hex(g('--soft')),conflict:g('--c-conflict'),drive:g('--c-drive'),wait:g('--c-wait'),call:g('--c-call'),scope:hex(g('--scope')),sweep:hex(g('--sweep'))}}
+function paintTerrain(){
+  const P=Math.max(2,Math.round(size*dpr));tc.width=tc.height=P;const c=tc.getContext('2d'),k=P/W,grain=makeNoise(71),tone=makeNoise(97);
+  const sm=document.createElement('canvas');sm.width=sm.height=G;const sc=sm.getContext('2d'),img=sc.createImageData(G,G),base=[C.grass,C.bush,C.wood,C.wood];
+  for(let gy=0;gy<G;gy++)for(let gx=0;gx<G;gx++){const i=gy*G+gx,b=base[hab[i]],n=(grain(gx/4.5,gy/4.5,2)-.5)*16+(tone(gx/70,gy/70,2)-.5)*18;
+    img.data[i*4]=clamp(b[0]+n,0,255);img.data[i*4+1]=clamp(b[1]+n,0,255);img.data[i*4+2]=clamp(b[2]+n*.8,0,255);img.data[i*4+3]=255}
+  sc.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(sm,0,0,P,P);
+  const R=mulberry(7),lw=Math.max(.7,dpr*.8);
+  // 草丛
+  c.strokeStyle=C.glyph;c.lineWidth=lw*.9;c.globalAlpha=.3;c.beginPath();
+  for(let y=30;y<W;y+=60)for(let x=30;x<W;x+=60){const jx=x+(R()-.5)*50,jy=y+(R()-.5)*50,r0=R();if(r0>.5||habAt(jx,jy)!==GRASS)continue;
+    for(let t=-1;t<=1;t++){c.moveTo(jx*k,jy*k);c.lineTo((jx+t*5)*k,(jy-10-(t?0:3))*k)}}
+  c.stroke();
+  // 灌丛
+  c.fillStyle=C.shrub;c.globalAlpha=.8;
+  for(let y=13;y<W;y+=26)for(let x=13;x<W;x+=26){const jx=x+(R()-.5)*22,jy=y+(R()-.5)*22,r0=R();if(r0>.62||habAt(jx,jy)!==BUSH)continue;
+    const n=2+(r0<.3?1:0);for(let i=0;i<n;i++){c.beginPath();c.arc((jx+(R()-.5)*14)*k,(jy+(R()-.5)*10)*k,(3+R()*3.4)*k,0,6.3);c.fill()}}
+  // 河流
+  const mul=rain?1.4:1,Lp=[],Rp=[];
+  for(let i=0;i<RIV.length;i++){const a=RIV[Math.max(0,i-1)],b=RIV[Math.min(RIV.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,w=RHW[i]*mul;
+    Lp.push([(RIV[i][0]+nx*w)*k,(RIV[i][1]+ny*w)*k]);Rp.push([(RIV[i][0]-nx*w)*k,(RIV[i][1]-ny*w)*k])}
+  c.globalAlpha=1;c.fillStyle=C.water;c.beginPath();Lp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));for(let i=Rp.length-1;i>=0;i--)c.lineTo(Rp[i][0],Rp[i][1]);c.closePath();c.fill();
+  c.strokeStyle=C.bank;c.lineWidth=lw*1.1;c.globalAlpha=.9;for(const side of[Lp,Rp]){c.beginPath();side.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}
+  // 树冠
+  for(let y=17;y<W;y+=34)for(let x=17;x<W;x+=34){const jx=x+(R()-.5)*28,jy=y+(R()-.5)*28,r0=R();if(habAt(jx,jy)!==WOOD)continue;const r=(8+r0*9)*k;
+    c.globalAlpha=.88;c.fillStyle=C.tree;c.beginPath();c.arc(jx*k,jy*k,r,0,6.3);c.fill();c.globalAlpha=.5;c.strokeStyle=C.glyph;c.lineWidth=lw;c.beginPath();c.arc(jx*k,jy*k,r,.15,2.3);c.stroke()}
+  // 图廓刻度（每 100 米短刻度，每 500 米标注公里数）
+  c.globalAlpha=.85;c.strokeStyle=C.ink;c.fillStyle=C.ink;c.lineWidth=lw;c.font='500 '+Math.round(9.5*dpr)+'px '+MONO;c.textBaseline='top';c.beginPath();
+  for(let m=0;m<=W;m+=100){const p=m*k,l=(m%500===0?9:4)*dpr;c.moveTo(p,P);c.lineTo(p,P-l);c.moveTo(P,p);c.lineTo(P-l,p);c.moveTo(p,0);c.lineTo(p,l*.6);c.moveTo(0,p);c.lineTo(l*.6,p)}
+  c.stroke();c.textAlign='center';c.textBaseline='bottom';
+  for(let m=500;m<W;m+=500){c.fillText((m/1000).toFixed(1),m*k,P-11*dpr)}
+  c.textAlign='right';c.textBaseline='middle';for(let m=500;m<W;m+=500){c.fillText((m/1000).toFixed(1),P-12*dpr,m*k)}
+  // 比例尺
+  const bx=16*dpr,by=P-30*dpr,bl=500*k;c.lineWidth=lw*1.6;c.beginPath();c.moveTo(bx,by-4*dpr);c.lineTo(bx,by);c.lineTo(bx+bl,by);c.lineTo(bx+bl,by-4*dpr);c.stroke();
+  c.textAlign='left';c.textBaseline='bottom';c.fillText('500 m',bx+4*dpr,by-3*dpr);
+  // 指北
+  const nx0=P-26*dpr,ny0=40*dpr;c.beginPath();c.moveTo(nx0,ny0+14*dpr);c.lineTo(nx0,ny0-12*dpr);c.moveTo(nx0-5*dpr,ny0-4*dpr);c.lineTo(nx0,ny0-12*dpr);c.lineTo(nx0+5*dpr,ny0-4*dpr);c.stroke();
+  c.textAlign='center';c.fillText('N',nx0,ny0-14*dpr);c.globalAlpha=1;
+  flowPath=new Path2D();RIV.forEach((p,i)=>i?flowPath.lineTo(p[0]*K,p[1]*K):flowPath.moveTo(p[0]*K,p[1]*K));
+}
+function resize(){const r=mapEl.getBoundingClientRect();size=Math.max(200,Math.round(r.width));dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(size*dpr);K=size/W;Z=clamp(size/760,.72,1.3);paintTerrain()}
+
+function nightF(h){if(h>=19.5||h<5.5)return 1;if(h>=18)return(h-18)/1.5;if(h<7)return 1-(h-5.5)/1.5;return 0}
+function duskF(h){return Math.max(0,1-Math.abs(h-18.5)/1.2,1-Math.abs(h-6.3)/1)}
+function phaseZh(h){return h>=19.5||h<5.5?t('夜间','night'):h>=18?t('黄昏','dusk'):h<7?t('黎明','dawn'):t('白昼','day')}
+
+function dashed(x1,y1,x2,y2,col,w,dash,now){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.lineDashOffset=RM?0:-now/70;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function arrow(x1,y1,x2,y2,col,al){let dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;if(d<22){x1=x2-dx*22;y1=y2-dy*22}
+  const ex=x2-dx*5,ey=y2-dy*5;ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(ex-dx*6,ey-dy*6);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-dx*9-dy*4.5,ey-dy*9+dx*4.5);ctx.lineTo(ex-dx*9+dy*4.5,ey-dy*9-dx*4.5);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.lineCap='butt'}
+function drawAnimal(a,now,sweepAng){const S=SP[a.sp];let al=a.alpha*(filter&&filter!==a.sp?.2:1);if(al<=.01)return;
+  const x=a.x*K,y=a.y*K,r=S.sz*Z*(a.cub?.62:1)*(a.male?1.18:1),s=st(a);
+  if(sweepAng!==null){const d=((sweepAng-Math.atan2(a.y-W/2,a.x-W/2))%6.2832+6.2832)%6.2832,b=Math.exp(-d*1.7);if(b>.07){ctx.globalAlpha=al*b*.85;ctx.strokeStyle=rgba(C.sweep,1);ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+2.5+(1-b)*7,0,6.3);ctx.stroke()}}
+  if(S.pred){const quiet=s==='rest'||s==='guard',ph=RM?.35:((now/1100+a.id*.37)%1);ctx.strokeStyle=S.col;ctx.lineWidth=1.1;ctx.globalAlpha=al*(quiet?.28:.6*(1-ph));ctx.beginPath();ctx.arc(x,y,r+3+(quiet?1:ph*8),0,6.3);ctx.stroke()}
+  if(a.v>15){ctx.globalAlpha=al*.45;ctx.strokeStyle=S.col;ctx.lineWidth=r*.9;ctx.lineCap='round';const l=Math.min(16,a.v*.42);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-a.hx*l,y-a.hy*l);ctx.stroke();ctx.lineCap='butt'}
+  ctx.globalAlpha=al;ctx.fillStyle=S.col;ctx.strokeStyle=C.ink;ctx.lineWidth=.9;ctx.beginPath();
+  if(S.shape==='tri'){const hx=a.hx,hy=a.hy;ctx.moveTo(x+hx*r*1.5,y+hy*r*1.5);ctx.lineTo(x-hx*r-hy*r,y-hy*r+hx*r);ctx.lineTo(x-hx*r+hy*r,y-hy*r-hx*r);ctx.closePath()}
+  else if(S.shape==='dia'){ctx.moveTo(x,y-r*1.25);ctx.lineTo(x+r*1.05,y);ctx.lineTo(x,y+r*1.25);ctx.lineTo(x-r*1.05,y);ctx.closePath()}
+  else if(S.shape==='sq')ctx.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);
+  else ctx.arc(x,y,r,0,6.3);
+  ctx.fill();ctx.stroke();
+  if(a.male){ctx.strokeStyle=C.amber;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,r+1.8,0,6.3);ctx.stroke()}
+  if(a.state==='flee'){const ph=RM?.5:(now/500)%1;ctx.strokeStyle=C.accent;ctx.lineWidth=1.5;ctx.globalAlpha=al*(1-ph*.6);ctx.beginPath();ctx.arc(x,y,r+4+ph*5,0,6.3);ctx.stroke()}
+  if(a===sel){ctx.globalAlpha=1;ctx.strokeStyle=C.ink;ctx.lineWidth=1.6;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(x,y,r+7,0,6.3);ctx.stroke();ctx.setLineDash([])}
+  ctx.globalAlpha=1}
+function chain(list,R){const n=list.length,par=list.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(dist(list[i],list[j])<R)par[f(i)]=f(j);const g={};list.forEach((a,i)=>{(g[f(i)]=g[f(i)]||[]).push(a)});return Object.values(g)}
+function box(list,focus){if(focus){const x=focus.x*K,y=focus.y*K;return{x0:x-6,y0:y-6,x1:x+6,y1:y+6}}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of list){x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);x1=Math.max(x1,a.x);y1=Math.max(y1,a.y)}return{x0:x0*K-6,y0:y0*K-6,x1:x1*K+6,y1:y1*K+6}}
+function buildLabels(){const L=[],fs=Math.round(clamp(11.5*Z,10.5,13.5));
+  const add=(text,b,pri,col,bold)=>L.push({text,box:b,pri,col:col||C.ink,fs:bold?fs+1:fs,font:(bold?'900 ':'600 ')+(bold?fs+1:fs)+'px '+FONT});
+  for(const k of kills)add(t(SP[k.sp].zh+' · 捕获',SP[k.sp].en+' · kill'),{x0:k.x*K-9,y0:k.y*K-9,x1:k.x*K+9,y1:k.y*K+9},6,C.conflict,true);
+  for(const g of chain(A.filter(a=>a.sp==='lion'&&vis(a)),100)){const m=g.some(a=>a.male),f=g.some(a=>!a.male);add(m&&f?t('雄狮 · 母狮','Male · lioness'):m?t('雄狮','Male lion'):t('母狮','Lioness'),box(g),5,C.accent,true)}
+  for(const sp of['leopard','cheetah','jackal']){const by={};for(const a of A)if(a.sp===sp&&vis(a)){const key=sp==='jackal'?a.pair:(a.lead?a.lead.id:a.id);(by[key]=by[key]||[]).push(a)}
+    for(const k in by)add(nm(sp),box(by[k]),sp==='jackal'?3:5,sp==='jackal'?C.ink:C.accent,sp!=='jackal')}
+  for(const g of chain(A.filter(a=>a.sp==='hyena'&&vis(a)),150))add(g.length>1?t('斑鬣狗群 · '+g.length+'只','Hyena clan · '+g.length):nm('hyena'),box(g),4,C.ink,true);
+  for(const h of herds){const S=SP[h.sp],mem=h.m.filter(vis);if(!mem.length)continue;
+    const fl=mem.find(m=>m.state==='flee'),alert=!!fl||mem.some(m=>m.state==='avoid');
+    if(!(S.label==='always'||alert||filter===h.sp||(sel&&sel.herd===h)))continue;
+    const txt=h.loneBull&&mem.length===1?t('独行公象','Lone bull'):(mem.length>1&&S.cnt?gname(h.sp)+t(' · '+mem.length+'只',' · '+mem.length):nm(h.sp));
+    add(txt,box(mem,fl),fl?4:S.label==='always'?2:1,fl?C.accent:C.ink,false)}
+  return L}
+function placeLabels(L){L.sort((a,b)=>b.pri-a.pri);const placed=[];ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';
+  for(const l of L){ctx.font=l.font;const w=ctx.measureText(l.text).width+8,h=l.fs+6,b=l.box,cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
+    const cs=[[cx-w/2,b.y0-h-3],[cx-w/2,b.y1+3],[b.x1+4,cy-h/2],[b.x0-w-4,cy-h/2],[cx-w/2,b.y0-h*2-5],[cx-w/2,b.y1+h+5]];let best=null;
+    for(const c of cs){const x=clamp(c[0],3,size-w-3),y=clamp(c[1],3,size-h-3);if(!placed.some(p=>x<p.x+p.w&&x+w>p.x&&y<p.y+p.h&&y+h>p.y)){best={x,y};break}}
+    if(!best){if(l.pri<2)continue;best={x:clamp(cs[0][0],3,size-w-3),y:clamp(cs[0][1],3,size-h-3)}}
+    placed.push({x:best.x,y:best.y,w,h});ctx.strokeStyle=C.halo;ctx.lineWidth=3.2;ctx.globalAlpha=.92;ctx.strokeText(l.text,best.x+4,best.y+h/2);ctx.globalAlpha=1;ctx.fillStyle=l.col;ctx.fillText(l.text,best.x+4,best.y+h/2)}}
+function draw(now){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);ctx.drawImage(tc,0,0,size,size);
+  const h=hourOf(),nf=nightF(h),df=duskF(h);
+  // 河水流动
+  if(flowPath){ctx.strokeStyle='rgba(255,255,255,.34)';ctx.lineWidth=1.2;ctx.setLineDash([9,24]);ctx.lineDashOffset=RM?0:-now/55;ctx.stroke(flowPath);ctx.setLineDash([])}
+  if(df>0){ctx.fillStyle='rgba(214,104,38,'+(df*.13).toFixed(3)+')';ctx.fillRect(0,0,size,size)}
+  if(nf>0){ctx.fillStyle=rgba(C.night,(nf*C.nightMax).toFixed(3));ctx.fillRect(0,0,size,size)}
+  if(rain){ctx.strokeStyle=rgba(C.soft,.2);ctx.lineWidth=1;ctx.beginPath();const t=RM?0:now*.35;for(let i=0;i<70;i++){const x=(i*137.51+t*.5)%size,y=(i*89.3+t)%size;ctx.moveTo(x,y);ctx.lineTo(x-4,y+11)}ctx.stroke()}
+  // 雷达环与十字
+  const cx=size/2;ctx.strokeStyle=rgba(C.scope,.34);ctx.lineWidth=1;ctx.setLineDash([2,6]);
+  for(const r of[500,1000,1500,2000]){ctx.beginPath();ctx.arc(cx,cx,r*K,0,6.3);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,size);ctx.moveTo(0,cx);ctx.lineTo(size,cx);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='500 9.5px '+MONO;ctx.fillStyle=rgba(C.scope,.8);ctx.textAlign='left';ctx.textBaseline='bottom';
+  for(const r of[500,1000])ctx.fillText((r/1000).toFixed(1)+' km',cx+r*K*.7071+3,cx-r*K*.7071-1);
+  let sweepAng=null;
+  if(sweepOn){sweepAng=RM?.9:(now/1000*(6.2832/7))%6.2832;const tail=1.15;
+    if(ctx.createConicGradient){const g=ctx.createConicGradient(sweepAng-tail,cx,cx),e=tail/6.2832;g.addColorStop(0,rgba(C.sweep,0));g.addColorStop(e,rgba(C.sweep,.3));g.addColorStop(Math.min(1,e+.001),rgba(C.sweep,0));g.addColorStop(1,rgba(C.sweep,0));ctx.fillStyle=g;ctx.fillRect(0,0,size,size)}
+    ctx.strokeStyle=rgba(C.sweep,.85);ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(cx,cx);ctx.lineTo(cx+Math.cos(sweepAng)*size,cx+Math.sin(sweepAng)*size);ctx.stroke()}
+  // 领地范围（选中或筛选时）
+  const homes=[];if(sel&&(sel.home||(sel.herd&&sel.herd.home)))homes.push(sel.home||sel.herd.home);
+  if(filter){for(const hd of herds)if(hd.sp===filter&&hd.home)homes.push(hd.home);for(const a of A)if(a.sp===filter&&a.home&&!a.lead)homes.push(a.home)}
+  for(const hm of homes){ctx.strokeStyle=rgba(C.soft,.55);ctx.lineWidth=1.2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(hm.x*K,hm.y*K,hm.r*K,0,6.3);ctx.stroke();ctx.setLineDash([])}
+  // 捕获现场
+  const fl=RM?.6:(now/1000)%1;
+  for(const k of kills){const x=k.x*K,y=k.y*K;ctx.strokeStyle=C.conflict;ctx.lineWidth=2;ctx.globalAlpha=.25+.75*Math.abs(Math.sin(fl*Math.PI));ctx.beginPath();ctx.arc(x,y,7.5,0,6.3);ctx.stroke();ctx.beginPath();ctx.moveTo(x-4,y-4);ctx.lineTo(x+4,y+4);ctx.moveTo(x+4,y-4);ctx.lineTo(x-4,y+4);ctx.stroke();
+    ctx.globalAlpha=(1-fl)*.6;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,8+fl*16,0,6.3);ctx.stroke();ctx.globalAlpha=1}
+  // 连线
+  if(linksOn){let n=0;const per={};
+    for(const a of A){if((a.state!=='avoid'&&a.state!=='flee')||!a.threat||!vis(a)||a.threat.gone||T>a.lineUntil)continue;const key=a.threat.id+a.sp;per[key]=(per[key]||0)+1;if(per[key]>2||n>=8)continue;n++;
+      dashed(a.threat.x*K,a.threat.y*K,a.x*K,a.y*K,rgba(C.soft,.62),1.2,[3,4],now)}
+    for(const f of fx)dashed(f.a.x*K,f.a.y*K,f.b.x*K,f.b.y*K,f.type==='drive'?C.drive:C.conflict,1.9,[6,4],now);
+    const seen={};for(const a of A){if(!a.waitKill||a.waitKill.gone||a.lead||!vis(a))continue;const key=a.waitKill.id+a.sp+(a.pair||'');if(seen[key])continue;seen[key]=1;dashed(a.x*K,a.y*K,a.waitKill.x*K,a.waitKill.y*K,C.wait,1.8,[6,4],now)}
+    const sup=A.find(a=>a.support&&vis(a)&&alive(a.support));if(sup)dashed(sup.x*K,sup.y*K,sup.support.x*K,sup.support.y*K,C.call,1.8,[6,4],now)}
+  for(const hn of hunts)if(hn.phase==='sprint'&&!hn.done)for(const p of hn.m)if(p.state==='sprint')arrow(p.x*K,p.y*K,hn.prey.x*K,hn.prey.y*K,C.accent,1);
+  ghosts=ghosts.filter(g=>now-g.t<1600);for(const g of ghosts)arrow(g.x1*K,g.y1*K,g.x2*K,g.y2*K,C.accent,(1-(now-g.t)/1600)*.8);
+  // 动物：食草在下，食肉在上
+  for(const a of A)if(!SP[a.sp].pred)drawAnimal(a,now,sweepAng);
+  for(const a of A)if(SP[a.sp].pred)drawAnimal(a,now,sweepAng);
+  placeLabels(buildLabels());
+}
+
+/* ===================== 界面 ===================== */
+function oddNow(a){if(a.sp==='lion')return!lionOn()&&lionActiveFor(a);if(DIEL[a.sp]==='a'||(DIEL[a.sp]==='n')===isNight())return false;if(!SP[a.sp].pred)return!!a.herd.act;
+  return a.sp==='lion'?lionActive():a.sp==='leopard'?leoActive():a.sp==='cheetah'?cheActive():a.sp==='hyena'?hyActive():dielActive('jackal',100+a.pair)}
+function nextAct(fn){const t0=T;let n=1;for(;n<=1440;n+=2){T=t0+n;if(fn())break}T=t0;const t=((t0+n)/60)%24,hh=Math.floor(t);return pad(hh)+':'+pad(Math.floor((t-hh)*60))}
+function roleOf(a){if(a.sp==='lion')return a.male?t('雄狮','Male lion'):t('母狮','Lioness');if(a.cub)return t('幼崽','Cub');if(a.sp==='leopard')return a.mate?t('交配对成员','Mating pair member'):t('成体','Adult');
+  if(a.sp==='cheetah')return(EN?{solo:'Lone individual',family:'Mother with cubs',coal:'Male coalition member',mate:'Mating pair member'}:{solo:'独行个体',family:'带崽母兽',coal:'雄性联盟成员',mate:'交配对成员'})[a.mode]||t('成体','Adult');
+  if(a.sp==='hyena')return a.support?t('应召支援者','Called-in backup'):t('氏族成员','Clan member');if(a.sp==='jackal')return t('配对成员','Pair member');if(a.herd&&a.herd.loneBull)return t('独行公象','Lone bull');
+  if(a.sp==='baboon'&&a.male)return t('雄狒狒','Male baboon');
+  if(a.sp==='dikdik')return t('一夫一妻配对成员','Member of a monogamous pair');
+  if(a.herd&&a.herd.home)return t('林地常驻群体','Resident woodland troop');return t('食草动物','Herbivore')}
+function stateOf(a){const s=st(a);if(s==='charge')return a.sp==='baboon'?t('驱赶花豹','Driving off a leopard'):t('驱赶狮子','Chasing off lions');if(s==='graze')return a.sp==='baboon'||a.sp==='vervet'?t('觅食','Foraging'):a.sp==='hippo'?t('水中活动','In the water'):t('采食','Grazing');if(s==='roam'&&a.sp==='jackal')return t('领地巡游','Patrolling territory');return(EN?STATE_EN:STATE_ZH)[s]||s}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}
+let lastDetail='',lastCounts='';
+function ui(){
+  const h=hourOf(),hh=Math.floor(h);$('hudTime').textContent=pad(hh)+':'+pad(Math.floor((h-hh)*60));
+  $('hudPhase').textContent=t('第'+(Math.floor(T/1440)+1)+'天 · ','Day '+(Math.floor(T/1440)+1)+' · ')+phaseZh(h);$('hudSeason').textContent=(rain?t('雨季','Wet season'):t('旱季','Dry season'))+(mig?t(' · 迁徙季',' · Migration'):'');
+  const ng=isNight();
+  const LN=A.filter(a=>a.sp==='lion'&&alive(a)),na=LN.filter(lionActiveFor).length,avgH=LN.reduce((s,a)=>s+a.hunger,0)/(LN.length||1);
+  $('rLion').textContent=(na?(!lionOn()?t('白天反常活动','Off-pattern daytime activity'):h>=5&&h<8?t('清晨活动中','Active at dawn'):h>=17&&h<19.5?t('傍晚活动中','Active at dusk'):t('夜间活动中','Active at night'))+' · '+na+'/'+LN.length+t(' 只',''):t('休息 · '+nextAct(lionActive)+' 起活动','Resting · active from '+nextAct(lionActive)))+t(' · 平均',' · on average ')+hungerZh({hunger:avgH});
+  $('rLeo').textContent=(leoActive()?(ng?t('夜间活动中','Active at night'):t('白天反常活动','Off-pattern daytime activity')):t('休息 · '+nextAct(leoActive)+' 起活动','Resting · active from '+nextAct(leoActive)))+(alive(leoLead)?' · '+hungerZh(leoLead):'');
+  const nc=A.filter(a=>a.sp==='cheetah'&&alive(a)).length;$('rChe').textContent=nc?(cheActive()?(ng?t('夜间反常活动','Off-pattern night activity'):t('白天活动中','Active by day')):t('静止','Resting'))+t(' · '+nc+' 只在场',' · '+nc+' present')+(alive(cheLead)?' · '+hungerZh(cheLead):''):t('未进入窗口','Not in the window');
+  const nh=A.filter(a=>a.sp==='hyena'&&alive(a)).length;$('rLion').dataset.s=na?'on':'off';$('rLeo').dataset.s=leoActive()?'on':'off';$('rChe').dataset.s=nc&&cheActive()?'on':'off';$('rHy').dataset.s=nh&&hyActive()?'on':'off';
+  $('rHy').textContent=nh?(hyActive()?(ng?t('夜间活动中','Active at night'):t('白天反常活动','Off-pattern daytime activity')):t('休息','Resting'))+t(' · '+nh+' 只在场',' · '+nh+' present'):t('暂离窗口','Away from the window');
+  if(evDirty){evDirty=false;$('events').innerHTML=events.map((e,i)=>'<li'+(i?' class="old"':'')+'><time>'+e.t+'</time><span>'+esc(EN?e.en:e.zh)+'</span></li>').join('')}
+  let d='<p class="empty">'+t('点击地图上的动物，查看物种、状态与所在植被带。','Tap an animal on the map to see its species, activity and habitat.')+'</p>';
+  if(sel){const S=SP[sel.sp];const nt=t(S.note,S.ne);d='<dl><dt>'+t('物种','Species')+'</dt><dd>'+nm(sel.sp)+'</dd><dt>'+t('角色','Role')+'</dt><dd>'+roleOf(sel)+'</dd><dt>'+t('当前活动','Activity')+'</dt><dd>'+stateOf(sel)+'</dd><dt>'+t('所在植被带','Habitat')+'</dt><dd>'+(EN?HAB_EN:HAB_ZH)[habAt(sel.x,sel.y)]+'</dd><dt>'+t('昼夜习性','Daily rhythm')+'</dt><dd>'+(EN?DIEL_EN:DIEL_ZH)[DIEL[sel.sp]]+(oddNow(sel)?t(' · 此刻反常活动',' · off-pattern right now'):'')+'</dd>'+(hungerZh(sel.lead||sel)?'<dt>'+t('饥饿状态','Hunger')+'</dt><dd>'+hungerZh(sel.lead||sel)+'</dd>':'')+(sel.herd&&S.cnt?'<dt>'+t('所在群体','Group size')+'</dt><dd>'+sel.herd.m.filter(alive).length+t(' 只','')+'</dd>':'')+'</dl>'+(nt?'<p class="foot" style="margin-top:6px">'+nt+'</p>':'')}
+  if(d!==lastDetail){lastDetail=d;$('detail').innerHTML=d}
+  const cnt={};let tot=0;for(const a of A)if(alive(a)){cnt[a.sp]=(cnt[a.sp]||0)+1;tot++}
+  const key=JSON.stringify(cnt)+filter;if(key!==lastCounts){lastCounts=key;$('total').textContent=tot;for(const sp in SP){const b=$('sp_'+sp);if(b){b.querySelector('em').textContent=cnt[sp]||0;b.setAttribute('aria-pressed',filter===sp?'true':'false');b.style.opacity=cnt[sp]?'':'.5'}}}
+}
+function buildList(){$('spList').innerHTML=Object.keys(SP).map(sp=>'<li><button class="sp" type="button" id="sp_'+sp+'" aria-pressed="false"><i'+(SP[sp].pred?' class="p"':'')+' style="background:'+SP[sp].col+'"></i><span>'+nm(sp)+'</span><em>0</em></button></li>').join('');
+  for(const sp in SP)$('sp_'+sp).addEventListener('click',()=>{filter=filter===sp?null:sp;lastCounts='';ui()})}
+function setPauseLabel(){$('btnPause').textContent=running?t('暂停','Pause'):t('继续','Resume')}
+function applyLang(){const r=document.documentElement;r.lang=EN?'en':'zh-CN';document.title=EN?'African Grassland Ecosystem Simulator: Habitats and Species Interactions':'非洲草原生态模拟器：栖息地与种间关系';
+  for(const el of document.querySelectorAll('[data-en]')){if(el.dataset.zh===undefined)el.dataset.zh=el.textContent;el.textContent=EN?el.dataset.en:el.dataset.zh}
+  for(const el of document.querySelectorAll('[data-aria-en]')){if(el.dataset.ariaZh===undefined)el.dataset.ariaZh=el.getAttribute('aria-label');el.setAttribute('aria-label',EN?el.dataset.ariaEn:el.dataset.ariaZh)}
+  const b=$('btnLang');b.textContent=EN?'中文':'En';b.setAttribute('aria-label',EN?'切换为中文':'Switch to English');b.setAttribute('aria-pressed',EN?'true':'false');
+  setPauseLabel();buildList();evDirty=true;lastDetail='';lastCounts='';ui()}
+function restart(){init();lastDetail='';lastCounts='';ui()}
+function press(id,on){$(id).setAttribute('aria-pressed',on?'true':'false')}
+function wire(){
+  $('btnPause').addEventListener('click',()=>{running=!running;setPauseLabel()});
+  $('btnRestart').addEventListener('click',restart);
+  $('btnLang').addEventListener('click',()=>{EN=!EN;try{localStorage.setItem('mara-lang',EN?'en':'zh')}catch(e){}applyLang()});
+  for(const s of[1,4,12])$('spd'+s).addEventListener('click',()=>{speed=s;for(const k of[1,4,12])press('spd'+k,k===s)});
+  $('tgMig').addEventListener('click',()=>{mig=!mig;press('tgMig',mig);restart()});
+  $('tgRain').addEventListener('click',()=>{rain=!rain;press('tgRain',rain);paintTerrain();restart()});
+  $('tgLinks').addEventListener('click',()=>{linksOn=!linksOn;press('tgLinks',linksOn)});
+  $('tgSweep').addEventListener('click',()=>{sweepOn=!sweepOn;press('tgSweep',sweepOn)});
+  $('selScene').addEventListener('change',e=>{scene=e.target.value;restart()});
+  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*W;let b=null,bd=18/K;
+    for(const a of A){if(!vis(a))continue;const d=Math.hypot(a.x-x,a.y-y)-(SP[a.sp].pred?6/K:0);if(d<bd){bd=d;b=a}}sel=b;ui()});
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(mapEl);else window.addEventListener('resize',resize);
+  const re=()=>{readTheme();paintTerrain()};
+  if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',re);
+  new MutationObserver(re).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+let last=performance.now(),uiAcc=0;
+function frame(now){const rdt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+  if(running){fadeStep(rdt);let s=rdt*speed;while(s>1e-6){const d=Math.min(.3,s);step(d);s-=d}}
+  draw(now);uiAcc+=rdt;if(uiAcc>.25){uiAcc=0;ui()}requestAnimationFrame(frame)}
+
+try{EN=localStorage.getItem('mara-lang')==='en'}catch(e){}
+buildTerrain();readTheme();buildList();wire();
+scene=$('selScene').value||'natural';
+init();resize();applyLang();
+if(document.fonts&&document.fonts.load){const all=Object.values(SP).map(s=>s.zh+(s.gz||'')).join('')+'雄母群只捕获独行公象';
+  Promise.all([document.fonts.load('600 12px "Noto Serif SC"',all),document.fonts.load('900 13px "Noto Serif SC"',all),document.fonts.load('500 10px "IBM Plex Mono"','0123456789. km')]).then(paintTerrain).catch(()=>{})}
+window.__mara={probe(){return{leoH:leoLead&&!leoLead.gone?leoLead.hunger:-1,cheH:cheLead&&alive(cheLead)?cheLead.hunger:-1,lions:A.filter(a=>a.sp==='lion'&&alive(a)).map(a=>[lionActiveFor(a)?1:0,a.hunger,lionOn()?1:0]),night:isNight(),la:lionActive(),le:leoActive(),ch:cheActive(),hy:hyActive(),h:herds.map(h=>[DIEL[h.sp],h.act?1:0])}},tick(d){fadeStep(d/2);step(d)},restart(s,m,r){scene=s||'natural';mig=!!m;rain=!!r;init()},stats(){const c={};for(const a of A)c[a.sp]=(c[a.sp]||0)+1;return{T,n:A.length,kills:kills.length,hunts:hunts.length,c}},
+  areas(){const c=[0,0,0,0];for(let i=0;i<hab.length;i++)c[hab[i]]++;const land=c[0]+c[1]+c[2];return c.slice(0,3).map(v=>+(v/land).toFixed(3))}};
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
