@@ -252,7 +252,7 @@ html[lang="en"] .credits .tab{font-family:var(--f-data);font-weight:500;letter-s
         <li><span class="sw" style="background:var(--wood)"></span><span data-en="Woodland">林地</span></li>
         <li><span class="sw" style="background:var(--water)"></span><span data-en="River">河流</span></li>
         <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--soft)" stroke-width="1.4" stroke-dasharray="3 3" opacity=".7"/></svg><span data-en="Disturbance, avoidance">惊扰、回避</span></li>
-        <li><svg width="30" height="8"><line x1="1" y1="4" x2="23" y2="4" stroke="var(--accent)" stroke-width="2"/><path d="M29 4 L22 1 L22 7 Z" fill="var(--accent)"/></svg><span data-en="Active hunt">正在捕猎</span></li>
+        <li><svg width="30" height="8"><line x1="1" y1="4" x2="23" y2="4" stroke="var(--accent)" stroke-width="2"/><path d="M29 4 L22 1 L22 7 Z" fill="var(--accent)"/></svg><span data-en="Hunt: stage · distance to prey">捕猎：阶段 · 与猎物距离</span></li>
         <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-conflict)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Conflict, eviction">冲突、驱逐</span></li>
         <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-drive)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Chase-off (elephant, male baboon)">驱赶（象、雄狒狒）</span></li>
         <li><svg width="30" height="8"><line x1="1" y1="4" x2="29" y2="4" stroke="var(--c-wait)" stroke-width="1.8" stroke-dasharray="5 3"/></svg><span data-en="Waiting at or contesting a kill">候食、争食</span></li>
@@ -881,6 +881,23 @@ function dashed(x1,y1,x2,y2,col,w,dash,now){ctx.strokeStyle=col;ctx.lineWidth=w;
 function arrow(x1,y1,x2,y2,col,al){let dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;if(d<22){x1=x2-dx*22;y1=y2-dy*22}
   const ex=x2-dx*5,ey=y2-dy*5;ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(ex-dx*6,ey-dy*6);ctx.stroke();
   ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-dx*9-dy*4.5,ey-dy*9+dx*4.5);ctx.lineTo(ex-dx*9+dy*4.5,ey-dy*9-dx*4.5);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.lineCap='butt'}
+/* 捕猎标签：阶段 + 与猎物的距离（米），每场捕猎只标带头个体 */
+function huntLead(hn){const q=hn.prey;let best=null,bd=1e9;for(const p of hn.m){if(!alive(p)||p.hunt!==hn)continue;if(hn.phase==='sprint'&&p.state!=='sprint')continue;const d=dist(p,q);if(d<bd){bd=d;best=p}}
+  if(!best)for(const p of hn.m){if(!alive(p))continue;const d=dist(p,q);if(d<bd){bd=d;best=p}}return best?{p:best,d:bd}:null}
+function huntTags(){const placed=[];ctx.font=(EN?'500 ':'600 ')+Math.round(clamp(11*Z,10,12.5))+'px '+(EN?MONO:FONT);ctx.textBaseline='middle';ctx.textAlign='center';
+  for(const hn of hunts){if(hn.done||!alive(hn.prey))continue;const L=huntLead(hn);if(!L||!vis(L.p))continue;
+    const ph=hn.phase==='sprint'?t('冲刺','Sprint'):hn.phase==='assemble'?t('集结','Gathering'):t('潜行','Stalk');
+    const dm=L.d<10?L.d.toFixed(1):Math.round(L.d),txt=ph+' · '+dm+t(' 米',' m');
+    const x1=L.p.x*K,y1=L.p.y*K,x2=hn.prey.x*K,y2=hn.prey.y*K,len=Math.hypot(x2-x1,y2-y1)||1;
+    const w=ctx.measureText(txt).width+12,h=17;let mx=(x1+x2)/2,my=(y1+y2)/2;
+    const nx=-(y2-y1)/len,ny=(x2-x1)/len,off=len<40?16:9;mx+=nx*off;my+=ny*off;
+    for(let k=0;k<6&&placed.some(b=>Math.abs(b.x-mx)<(b.w+w)/2&&Math.abs(b.y-my)<h);k++)my+=h+2;
+    mx=clamp(mx,w/2+3,size-w/2-3);my=clamp(my,h/2+3,size-h/2-3);
+    {const hd=$('map').querySelector('.hud'),hl=hd.offsetLeft,ht=hd.offsetTop,hr=hl+hd.offsetWidth,hb=ht+hd.offsetHeight;if(mx+w/2>hl&&mx-w/2<hr&&my+h/2>ht&&my-h/2<hb)my=hb+h/2+4} // 不被左上角时间栏遮住
+    placed.push({x:mx,y:my,w});
+    const sp=hn.phase==='sprint';ctx.globalAlpha=.94;ctx.fillStyle=sp?C.accent:C.halo;ctx.strokeStyle=C.accent;ctx.lineWidth=1.2;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(mx-w/2,my-h/2,w,h,3);else ctx.rect(mx-w/2,my-h/2,w,h);ctx.fill();ctx.stroke();ctx.globalAlpha=1;
+    ctx.fillStyle=sp?C.halo:C.accent;ctx.fillText(txt,mx,my+.5)}}
 function drawAnimal(a,now,sweepAng){const S=SP[a.sp];let al=a.alpha*(filter&&filter!==a.sp?.2:1);if(al<=.01)return;
   const x=a.x*K,y=a.y*K,r=S.sz*Z*(a.cub?.62:1)*(a.male?1.18:1),s=st(a);
   if(sweepAng!==null){const d=((sweepAng-Math.atan2(a.y-W/2,a.x-W/2))%6.2832+6.2832)%6.2832,b=Math.exp(-d*1.7);if(b>.07){ctx.globalAlpha=al*b*.85;ctx.strokeStyle=rgba(C.sweep,1);ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+2.5+(1-b)*7,0,6.3);ctx.stroke()}}
@@ -950,12 +967,14 @@ function draw(now){
     for(const f of fx)dashed(f.a.x*K,f.a.y*K,f.b.x*K,f.b.y*K,f.type==='drive'?C.drive:C.conflict,1.9,[6,4],now);
     const seen={};for(const a of A){if(!a.waitKill||a.waitKill.gone||a.lead||!vis(a))continue;const key=a.waitKill.id+a.sp+(a.pair||'');if(seen[key])continue;seen[key]=1;dashed(a.x*K,a.y*K,a.waitKill.x*K,a.waitKill.y*K,C.wait,1.8,[6,4],now)}
     const sup=A.find(a=>a.support&&vis(a)&&alive(a.support));if(sup)dashed(sup.x*K,sup.y*K,sup.support.x*K,sup.support.y*K,C.call,1.8,[6,4],now)}
+  for(const hn of hunts)if(hn.phase!=='sprint'&&!hn.done&&alive(hn.prey)){const L=huntLead(hn);if(L&&vis(L.p))dashed(L.p.x*K,L.p.y*K,hn.prey.x*K,hn.prey.y*K,C.accent,1.3,[2,4],now)}
   for(const hn of hunts)if(hn.phase==='sprint'&&!hn.done)for(const p of hn.m)if(p.state==='sprint')arrow(p.x*K,p.y*K,hn.prey.x*K,hn.prey.y*K,C.accent,1);
   ghosts=ghosts.filter(g=>now-g.t<1600);for(const g of ghosts)arrow(g.x1*K,g.y1*K,g.x2*K,g.y2*K,C.accent,(1-(now-g.t)/1600)*.8);
   // 动物：食草在下，食肉在上
   for(const a of A)if(!SP[a.sp].pred)drawAnimal(a,now,sweepAng);
   for(const a of A)if(SP[a.sp].pred)drawAnimal(a,now,sweepAng);
   placeLabels(buildLabels());
+  huntTags();
 }
 
 /* ===================== 界面 ===================== */
